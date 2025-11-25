@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics - Northland Schools Kano</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nskblue: '#1e40af',
+                        nsklightblue: '#3b82f6',
+                        nsknavy: '#1e3a8a',
+                        nskgold: '#f59e0b',
+                        nsklight: '#f0f9ff',
+                        nskgreen: '#10b981',
+                        nskred: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #f8fafc;
+        }
+        
+        .logo-container {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+        }
+        
+        .report-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .report-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar {
+            transition: all 0.3s ease;
+            width: 250px;
+        }
+        
+        .sidebar.collapsed {
+            width: 80px;
+        }
+        
+        .main-content {
+            transition: all 0.3s ease;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+        
+        .main-content.expanded {
+            margin-left: 80px;
+            width: calc(100% - 80px);
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                margin-left: -250px;
+                z-index: 20;
+            }
+            
+            .sidebar.mobile-show {
+                margin-left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            .mobile-overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 15;
+            }
+            
+            .mobile-overlay.active {
+                display: block;
+            }
+        }
+        
+        .notification-dot {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 12px;
+            height: 12px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+        
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        
+        .tab-button.active {
+            background-color: #1e40af;
+            color: white;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .notification-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            z-index: 1001;
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification-toast.show {
+            transform: translateX(0);
+        }
+        
+        .notification-toast.success {
+            background-color: #10b981;
+        }
+        
+        .notification-toast.error {
+            background-color: #ef4444;
+        }
+        
+        .notification-toast.warning {
+            background-color: #f59e0b;
+        }
+        
+        .notification-toast.info {
+            background-color: #3b82f6;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .mobile-tabs {
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-tabs {
+                display: flex;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding-bottom: 10px;
+                margin-top: 15px;
+            }
+            
+            .mobile-tabs::-webkit-scrollbar {
+                display: none;
+            }
+            
+            .action-bar-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .action-bar-buttons > * {
+                width: 100%;
+            }
+            
+            .table-container {
+                overflow-x: auto;
+            }
+            
+            .table-container table {
+                min-width: 800px;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body class="flex">
+    <!-- Mobile Overlay -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar bg-nsknavy text-white h-screen fixed top-0 left-0 z-10">
+        <div class="p-5">
+            <div class="flex items-center justify-between mb-10">
+                <div class="flex items-center space-x-2">
+                    <div class="logo-container w-10 h-10 rounded-full flex items-center justify-center text-white font-bold">
+                        NSK
+                    </div>
+                    <h1 class="text-xl font-bold sidebar-text">NORTHLAND SCHOOLS</h1>
+                </div>
+                <button id="sidebarToggle" class="text-white">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-tachometer-alt mr-3"></i> <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-users-cog mr-3"></i> <span class="sidebar-text">User Management</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-user-graduate mr-3"></i> <span class="sidebar-text">Students</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-chalkboard-teacher mr-3"></i> <span class="sidebar-text">Teachers</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-calendar-alt mr-3"></i> <span class="sidebar-text">Timetable</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-money-bill-wave mr-3"></i> <span class="sidebar-text">Finance</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-clipboard-check mr-3"></i> <span class="sidebar-text">Attendance</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-book mr-3"></i> <span class="sidebar-text">Academics</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg bg-nskblue">
+                    <i class="fas fa-chart-line mr-3"></i> <span class="sidebar-text">Reports</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-cog mr-3"></i> <span class="sidebar-text">Settings</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-0 w-full p-5">
+            <div class="flex items-center space-x-3 bg-nskblue p-3 rounded-lg">
+                <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center">
+                    <span class="font-bold">A</span>
+                </div>
+                <div class="sidebar-text">
+                    <p class="text-sm font-semibold">Admin User</p>
+                    <p class="text-xs opacity-80">admin@northlandschools.com</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="bg-white shadow-md p-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <button id="mobileMenuToggle" class="md:hidden text-nsknavy">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h1 class="text-2xl font-bold text-nsknavy">Reports & Analytics</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <div class="flex items-center space-x-2 bg-nsklight rounded-full py-2 px-4">
+                            <i class="fas fa-search text-gray-500"></i>
+                            <input type="text" id="globalSearch" placeholder="Search reports..." class="bg-transparent outline-none w-32 md:w-64">
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <button id="notificationButton" class="relative">
+                            <i class="fas fa-bell text-nsknavy text-xl"></i>
+                            <div class="notification-dot"></div>
+                        </button>
+                    </div>
+                    
+                    <div class="hidden md:flex items-center space-x-2">
+                        <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center text-white font-bold">
+                            A
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-nsknavy">Admin User</p>
+                            <p class="text-xs text-gray-600">Administrator</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Mobile Tabs -->
+            <div class="mobile-tabs">
+                <button class="mobile-tab-btn flex-shrink-0 py-2 px-4 bg-nskblue text-white rounded-lg mr-2 text-sm" data-tab="overview">
+                    <i class="fas fa-chart-pie mr-1"></i> Overview
+                </button>
+                <button class="mobile-tab-btn flex-shrink-0 py-2 px-4 bg-gray-200 text-gray-700 rounded-lg mr-2 text-sm" data-tab="academic">
+                    <i class="fas fa-graduation-cap mr-1"></i> Academic
+                </button>
+                <button class="mobile-tab-btn flex-shrink-0 py-2 px-4 bg-gray-200 text-gray-700 rounded-lg mr-2 text-sm" data-tab="attendance">
+                    <i class="fas fa-user-check mr-1"></i> Attendance
+                </button>
+                <button class="mobile-tab-btn flex-shrink-0 py-2 px-4 bg-gray-200 text-gray-700 rounded-lg text-sm" data-tab="financial">
+                    <i class="fas fa-money-bill mr-1"></i> Financial
+                </button>
+            </div>
+        </header>
+
+        <!-- Reports Content -->
+        <div class="p-4 md:p-6">
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-5 flex items-center">
+                    <div class="bg-nskgreen p-3 md:p-4 rounded-full mr-3 md:mr-4">
+                        <i class="fas fa-chart-line text-white text-lg md:text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm md:text-base">Reports Generated</p>
+                        <p class="text-xl md:text-2xl font-bold text-nsknavy">48</p>
+                        <p class="text-xs text-nskgreen">This month</p>
+                    </div>
+                </div>
+                
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-5 flex items-center">
+                    <div class="bg-nskblue p-3 md:p-4 rounded-full mr-3 md:mr-4">
+                        <i class="fas fa-file-export text-white text-lg md:text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm md:text-base">Exports</p>
+                        <p class="text-xl md:text-2xl font-bold text-nsknavy">26</p>
+                        <p class="text-xs text-nskblue">PDF & Excel</p>
+                    </div>
+                </div>
+                
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-5 flex items-center">
+                    <div class="bg-nskgold p-3 md:p-4 rounded-full mr-3 md:mr-4">
+                        <i class="fas fa-users text-white text-lg md:text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm md:text-base">Most Viewed</p>
+                        <p class="text-xl md:text-2xl font-bold text-nsknavy">Attendance</p>
+                        <p class="text-xs text-nskgold">156 views</p>
+                    </div>
+                </div>
+                
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-5 flex items-center">
+                    <div class="bg-nskred p-3 md:p-4 rounded-full mr-3 md:mr-4">
+                        <i class="fas fa-clock text-white text-lg md:text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm md:text-base">Scheduled</p>
+                        <p class="text-xl md:text-2xl font-bold text-nsknavy">5</p>
+                        <p class="text-xs text-nskred">Auto-generated</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+                <!-- Bar Chart - Report Trends -->
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg md:text-xl font-bold text-nsknavy">Report Generation Trends</h3>
+                        <select id="trendPeriod" class="px-3 py-1 border rounded text-sm">
+                            <option value="monthly">Monthly</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="reportTrendsChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Pie Chart - Report Types -->
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg md:text-xl font-bold text-nsknavy">Report Types Distribution</h3>
+                        <select id="distributionFilter" class="px-3 py-1 border rounded text-sm">
+                            <option value="all">All Time</option>
+                            <option value="month">This Month</option>
+                            <option value="quarter">This Quarter</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="reportTypesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- More Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+                <!-- Bar Chart - Academic Performance -->
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg md:text-xl font-bold text-nsknavy">Academic Performance by Class</h3>
+                        <select id="academicPeriod" class="px-3 py-1 border rounded text-sm">
+                            <option value="term1">Term 1</option>
+                            <option value="term2">Term 2</option>
+                            <option value="term3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="academicPerformanceChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Pie Chart - Attendance Distribution -->
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg md:text-xl font-bold text-nsknavy">Attendance Status Distribution</h3>
+                        <select id="attendancePeriod" class="px-3 py-1 border rounded text-sm">
+                            <option value="month">This Month</option>
+                            <option value="week">This Week</option>
+                            <option value="term">This Term</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="attendanceDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+                <!-- Bar Chart - Fee Collection -->
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg md:text-xl font-bold text-nsknavy">Fee Collection by Month</h3>
+                        <select id="financialYear" class="px-3 py-1 border rounded text-sm">
+                            <option value="2023">2023</option>
+                            <option value="2022">2022</option>
+                            <option value="2021">2021</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="feeCollectionChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Pie Chart - Expense Distribution -->
+                <div class="report-card bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg md:text-xl font-bold text-nsknavy">Expense Distribution</h3>
+                        <select id="expensePeriod" class="px-3 py-1 border rounded text-sm">
+                            <option value="month">This Month</option>
+                            <option value="quarter">This Quarter</option>
+                            <option value="year">This Year</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="expenseDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="bg-white rounded-xl shadow-md p-4 md:p-6 mb-6 md:mb-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <h2 class="text-lg md:text-xl font-bold text-nsknavy">Report Center</h2>
+                    
+                    <div class="flex flex-wrap gap-3 md:gap-4 action-bar-buttons">
+                        <select id="reportTypeFilter" class="px-3 md:px-4 py-2 border rounded-lg focus:border-nskblue text-sm">
+                            <option value="">All Report Types</option>
+                            <option value="attendance">Attendance Reports</option>
+                            <option value="academic">Academic Reports</option>
+                            <option value="financial">Financial Reports</option>
+                            <option value="behavioral">Behavioral Reports</option>
+                        </select>
+                        
+                        <select id="timePeriodFilter" class="px-3 md:px-4 py-2 border rounded-lg focus:border-nskblue text-sm">
+                            <option value="">All Time Periods</option>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="term">Term-wise</option>
+                        </select>
+                        
+                        <button id="filterBtn" class="bg-nskblue text-white px-3 md:px-4 py-2 rounded-lg font-semibold hover:bg-nsknavy transition flex items-center text-sm">
+                            <i class="fas fa-filter mr-2"></i> Filter
+                        </button>
+                        
+                        <button id="generateReportBtn" class="bg-nskgreen text-white px-3 md:px-4 py-2 rounded-lg font-semibold hover:bg-green-600 transition flex items-center text-sm">
+                            <i class="fas fa-plus mr-2"></i> Generate
+                        </button>
+                        
+                        <button id="scheduleReportBtn" class="bg-nskgold text-white px-3 md:px-4 py-2 rounded-lg font-semibold hover:bg-amber-600 transition flex items-center text-sm">
+                            <i class="fas fa-clock mr-2"></i> Schedule
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports Tabs -->
+            <div class="bg-white rounded-xl shadow-md p-4 md:p-6 mb-6 md:mb-8">
+                <div class="flex flex-wrap gap-2 mb-4 md:mb-6">
+                    <button class="tab-button px-3 md:px-4 py-2 rounded-lg border border-nskblue text-nskblue font-semibold active text-sm md:text-base" data-tab="overview">
+                        Overview
+                    </button>
+                    <button class="tab-button px-3 md:px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-semibold text-sm md:text-base" data-tab="academic">
+                        Academic
+                    </button>
+                    <button class="tab-button px-3 md:px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-semibold text-sm md:text-base" data-tab="attendance">
+                        Attendance
+                    </button>
+                    <button class="tab-button px-3 md:px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-semibold text-sm md:text-base" data-tab="financial">
+                        Financial
+                    </button>
+                </div>
+                
+                <!-- Overview Tab -->
+                <div id="overviewTab" class="tab-content active">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-chart-bar text-blue-500 mr-3 text-xl"></i>
+                                <div>
+                                    <h3 class="font-bold text-blue-700">Report Analytics</h3>
+                                    <p class="text-blue-600 text-sm">Comprehensive overview of all report activities</p>
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span>Total Reports:</span>
+                                    <span class="font-semibold">48</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Most Popular:</span>
+                                    <span class="font-semibold text-nskblue">Attendance Reports</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Avg. Generation Time:</span>
+                                    <span class="font-semibold text-nskgreen">2.3 mins</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-users text-green-500 mr-3 text-xl"></i>
+                                <div>
+                                    <h3 class="font-bold text-green-700">User Engagement</h3>
+                                    <p class="text-green-600 text-sm">How reports are being used across the school</p>
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span>Active Report Users:</span>
+                                    <span class="font-semibold">24</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Reports Viewed Today:</span>
+                                    <span class="font-semibold text-nskgreen">12</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Avg. Views per Report:</span>
+                                    <span class="font-semibold text-nskblue">8.5</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Academic Tab -->
+                <div id="academicTab" class="tab-content hidden">
+                    <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-graduation-cap text-blue-500 mr-3 text-xl"></i>
+                            <div>
+                                <h3 class="font-bold text-blue-700">Academic Performance Reports</h3>
+                                <p class="text-blue-600 text-sm">Student grades, exam results, and academic progress tracking</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="report-card bg-white border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-bold text-nsknavy">Term 1 Exam Results</h3>
+                                    <p class="text-sm text-gray-600">All Classes • November 2023</p>
+                                </div>
+                                <span class="bg-green-100 text-nskgreen px-2 py-1 rounded-full text-xs font-semibold">Completed</span>
+                            </div>
+                            <div class="space-y-2 mb-4">
+                                <div class="flex justify-between text-sm">
+                                    <span>Classes:</span>
+                                    <span class="font-semibold">12</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Students:</span>
+                                    <span class="font-semibold">480</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Avg. Score:</span>
+                                    <span class="font-semibold text-nskgreen">76.5%</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="view-report-btn flex-1 bg-nskblue text-white py-2 px-3 rounded text-sm hover:bg-nsknavy transition">
+                                    View Report
+                                </button>
+                                <button class="download-report-btn bg-nskgreen text-white py-2 px-3 rounded text-sm hover:bg-green-600 transition">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="report-card bg-white border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-bold text-nsknavy">Subject Performance Analysis</h3>
+                                    <p class="text-sm text-gray-600">Mathematics & Sciences • Term 1 2023</p>
+                                </div>
+                                <span class="bg-blue-100 text-nskblue px-2 py-1 rounded-full text-xs font-semibold">In Progress</span>
+                            </div>
+                            <div class="space-y-2 mb-4">
+                                <div class="flex justify-between text-sm">
+                                    <span>Subjects:</span>
+                                    <span class="font-semibold">4</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Top Subject:</span>
+                                    <span class="font-semibold text-nskgreen">Biology (82%)</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Completion:</span>
+                                    <span class="font-semibold text-nskblue">65%</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="view-report-btn flex-1 bg-nskblue text-white py-2 px-3 rounded text-sm hover:bg-nsknavy transition">
+                                    View Report
+                                </button>
+                                <button class="download-report-btn bg-nskgreen text-white py-2 px-3 rounded text-sm hover:bg-green-600 transition">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Attendance Tab -->
+                <div id="attendanceTab" class="tab-content hidden">
+                    <div class="bg-green-50 p-4 rounded-lg mb-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-user-check text-green-500 mr-3 text-xl"></i>
+                            <div>
+                                <h3 class="font-bold text-green-700">Attendance Tracking Reports</h3>
+                                <p class="text-green-600 text-sm">Student and staff attendance patterns and trends</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="report-card bg-white border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-bold text-nsknavy">Monthly Attendance Summary</h3>
+                                    <p class="text-sm text-gray-600">All Students • November 2023</p>
+                                </div>
+                                <span class="bg-green-100 text-nskgreen px-2 py-1 rounded-full text-xs font-semibold">Completed</span>
+                            </div>
+                            <div class="space-y-2 mb-4">
+                                <div class="flex justify-between text-sm">
+                                    <span>Total Students:</span>
+                                    <span class="font-semibold">480</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Avg. Attendance:</span>
+                                    <span class="font-semibold text-nskgreen">94.2%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Absentees:</span>
+                                    <span class="font-semibold text-nskred">28</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="view-report-btn flex-1 bg-nskblue text-white py-2 px-3 rounded text-sm hover:bg-nsknavy transition">
+                                    View Report
+                                </button>
+                                <button class="download-report-btn bg-nskgreen text-white py-2 px-3 rounded text-sm hover:bg-green-600 transition">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="report-card bg-white border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-bold text-nsknavy">Class-wise Attendance Analysis</h3>
+                                    <p class="text-sm text-gray-600">Grade 10 & 11 • Week 45</p>
+                                </div>
+                                <span class="bg-blue-100 text-nskblue px-2 py-1 rounded-full text-xs font-semibold">In Progress</span>
+                            </div>
+                            <div class="space-y-2 mb-4">
+                                <div class="flex justify-between text-sm">
+                                    <span>Classes Analyzed:</span>
+                                    <span class="font-semibold">8</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Best Attendance:</span>
+                                    <span class="font-semibold text-nskgreen">Grade 11A (97%)</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Completion:</span>
+                                    <span class="font-semibold text-nskblue">80%</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="view-report-btn flex-1 bg-nskblue text-white py-2 px-3 rounded text-sm hover:bg-nsknavy transition">
+                                    View Report
+                                </button>
+                                <button class="download-report-btn bg-nskgreen text-white py-2 px-3 rounded text-sm hover:bg-green-600 transition">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Financial Tab -->
+                <div id="financialTab" class="tab-content hidden">
+                    <div class="bg-amber-50 p-4 rounded-lg mb-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-money-bill-wave text-amber-500 mr-3 text-xl"></i>
+                            <div>
+                                <h3 class="font-bold text-amber-700">Financial Reports</h3>
+                                <p class="text-amber-600 text-sm">Fee collections, expenses, and financial summaries</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="report-card bg-white border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-bold text-nsknavy">Fee Collection Report</h3>
+                                    <p class="text-sm text-gray-600">Term 1 • 2023/2024 Session</p>
+                                </div>
+                                <span class="bg-green-100 text-nskgreen px-2 py-1 rounded-full text-xs font-semibold">Completed</span>
+                            </div>
+                            <div class="space-y-2 mb-4">
+                                <div class="flex justify-between text-sm">
+                                    <span>Total Fees:</span>
+                                    <span class="font-semibold">₦4,820,000</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Collected:</span>
+                                    <span class="font-semibold text-nskgreen">₦4,550,000</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Outstanding:</span>
+                                    <span class="font-semibold text-nskred">₦270,000</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="view-report-btn flex-1 bg-nskblue text-white py-2 px-3 rounded text-sm hover:bg-nsknavy transition">
+                                    View Report
+                                </button>
+                                <button class="download-report-btn bg-nskgreen text-white py-2 px-3 rounded text-sm hover:bg-green-600 transition">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="report-card bg-white border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-bold text-nsknavy">Monthly Expense Report</h3>
+                                    <p class="text-sm text-gray-600">October 2023 • All Departments</p>
+                                </div>
+                                <span class="bg-blue-100 text-nskblue px-2 py-1 rounded-full text-xs font-semibold">In Progress</span>
+                            </div>
+                            <div class="space-y-2 mb-4">
+                                <div class="flex justify-between text-sm">
+                                    <span>Total Expenses:</span>
+                                    <span class="font-semibold">₦1,240,500</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Largest Expense:</span>
+                                    <span class="font-semibold text-nskred">Salaries (₦820,000)</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span>Completion:</span>
+                                    <span class="font-semibold text-nskblue">75%</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="view-report-btn flex-1 bg-nskblue text-white py-2 px-3 rounded text-sm hover:bg-nsknavy transition">
+                                    View Report
+                                </button>
+                                <button class="download-report-btn bg-nskgreen text-white py-2 px-3 rounded text-sm hover:bg-green-600 transition">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Report Modal -->
+        <div id="generateReportModal" class="modal">
+            <div class="modal-content w-full max-w-md md:max-w-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-nsknavy">Generate New Report</h3>
+                    <button class="close-modal text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <form id="reportForm" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="reportType">Report Type</label>
+                        <select id="reportType" class="w-full px-4 py-2 border rounded-lg focus:border-nskblue" required>
+                            <option value="">Select Report Type</option>
+                            <option value="attendance">Attendance Report</option>
+                            <option value="academic">Academic Performance</option>
+                            <option value="financial">Financial Report</option>
+                            <option value="behavioral">Behavioral Report</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="reportPeriod">Time Period</label>
+                        <select id="reportPeriod" class="w-full px-4 py-2 border rounded-lg focus:border-nskblue" required>
+                            <option value="">Select Time Period</option>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="term">Term-wise</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="reportDate">Date Range</label>
+                        <div class="flex space-x-2">
+                            <input type="date" id="startDate" class="flex-1 px-4 py-2 border rounded-lg focus:border-nskblue">
+                            <span class="self-center text-gray-500">to</span>
+                            <input type="date" id="endDate" class="flex-1 px-4 py-2 border rounded-lg focus:border-nskblue">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="reportFormat">Output Format</label>
+                        <select id="reportFormat" class="w-full px-4 py-2 border rounded-lg focus:border-nskblue">
+                            <option value="pdf">PDF Document</option>
+                            <option value="excel">Excel Spreadsheet</option>
+                            <option value="html">Web Page</option>
+                        </select>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" class="close-modal px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-nskblue text-white rounded-lg font-semibold hover:bg-nsknavy transition flex items-center">
+                            <i class="fas fa-cog mr-2"></i> Generate Report
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Schedule Report Modal -->
+        <div id="scheduleReportModal" class="modal">
+            <div class="modal-content w-full max-w-md md:max-w-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-nsknavy">Schedule Report</h3>
+                    <button class="close-modal text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <form id="scheduleForm" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="scheduledReportType">Report Type</label>
+                        <select id="scheduledReportType" class="w-full px-4 py-2 border rounded-lg focus:border-nskblue" required>
+                            <option value="">Select Report Type</option>
+                            <option value="attendance">Attendance Report</option>
+                            <option value="academic">Academic Performance</option>
+                            <option value="financial">Financial Report</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="scheduleFrequency">Frequency</label>
+                        <select id="scheduleFrequency" class="w-full px-4 py-2 border rounded-lg focus:border-nskblue" required>
+                            <option value="">Select Frequency</option>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="scheduleTime">Time of Day</label>
+                        <input type="time" id="scheduleTime" class="w-full px-4 py-2 border rounded-lg focus:border-nskblue" value="08:00">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="recipientEmail">Recipient Email</label>
+                        <input type="email" id="recipientEmail" class="w-full px-4 py-2 border rounded-lg focus:border-nskblue" placeholder="admin@northlandschools.com">
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" class="close-modal px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-nskgold text-white rounded-lg font-semibold hover:bg-amber-600 transition flex items-center">
+                            <i class="fas fa-clock mr-2"></i> Schedule Report
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-xl shadow-2xl p-8 flex flex-col items-center">
+                <div class="loading mb-4"></div>
+                <p class="text-nsknavy font-semibold">Processing...</p>
+                <p class="text-gray-600 text-sm mt-2">Please wait while we process your request</p>
+            </div>
+        </div>
+
+        <!-- Notification Toast -->
+        <div id="notificationToast" class="notification-toast">
+            <div class="flex items-center">
+                <i class="fas fa-check mr-2"></i>
+                <span id="toastMessage">Operation completed successfully!</span>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-nsknavy text-white py-6 px-4 md:px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <div class="flex items-center space-x-2">
+                        <div class="logo-container w-8 h-8 rounded-full flex items-center justify-center text-white font-bold">
+                            NSK
+                        </div>
+                        <h2 class="text-xl font-bold">NORTHLAND SCHOOLS KANO</h2>
+                    </div>
+                    <p class="text-sm opacity-80 mt-2">Empowering Education Through Technology</p>
+                </div>
+                
+                <div class="flex space-x-4 md:space-x-6">
+                    <a href="#" class="hover:text-nskgold transition text-sm">Privacy Policy</a>
+                    <a href="#" class="hover:text-nskgold transition text-sm">Terms of Service</a>
+                    <a href="#" class="hover:text-nskgold transition text-sm">Contact Us</a>
+                </div>
+            </div>
+            
+            <div class="border-t border-nskblue mt-6 pt-6 text-center text-sm opacity-80">
+                <p>&copy; 2023 Northland Schools Kano. All rights reserved.</p>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        // DOM Elements
+        const sidebar = document.querySelector('.sidebar');
+        const mainContent = document.querySelector('.main-content');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+        const mobileOverlay = document.getElementById('mobileOverlay');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const mobileTabBtns = document.querySelectorAll('.mobile-tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const generateReportBtn = document.getElementById('generateReportBtn');
+        const scheduleReportBtn = document.getElementById('scheduleReportBtn');
+        const filterBtn = document.getElementById('filterBtn');
+        const generateReportModal = document.getElementById('generateReportModal');
+        const scheduleReportModal = document.getElementById('scheduleReportModal');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const closeModalBtns = document.querySelectorAll('.close-modal');
+        const reportForm = document.getElementById('reportForm');
+        const scheduleForm = document.getElementById('scheduleForm');
+        const notificationToast = document.getElementById('notificationToast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // Chart instances
+        let reportTrendsChart, reportTypesChart, academicPerformanceChart, attendanceDistributionChart, feeCollectionChart, expenseDistributionChart;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing application...');
+            
+            initSidebar();
+            initModals();
+            initTabs();
+            initReportActions();
+            initCharts();
+            
+            console.log('Application initialized successfully');
+        });
+
+        function initSidebar() {
+            if (sidebarToggle && sidebar) {
+                sidebarToggle.addEventListener('click', () => {
+                    sidebar.classList.toggle('collapsed');
+                    mainContent.classList.toggle('expanded');
+                    
+                    const sidebarTexts = document.querySelectorAll('.sidebar-text');
+                    sidebarTexts.forEach(text => {
+                        text.classList.toggle('hidden');
+                    });
+                });
+            }
+
+            if (mobileMenuToggle && sidebar) {
+                mobileMenuToggle.addEventListener('click', () => {
+                    sidebar.classList.toggle('mobile-show');
+                    mobileOverlay.classList.toggle('active');
+                });
+            }
+
+            if (mobileOverlay) {
+                mobileOverlay.addEventListener('click', () => {
+                    sidebar.classList.remove('mobile-show');
+                    mobileOverlay.classList.remove('active');
+                });
+            }
+        }
+
+        function initModals() {
+            // Open Generate Report Modal
+            if (generateReportBtn && generateReportModal) {
+                generateReportBtn.addEventListener('click', () => {
+                    generateReportModal.classList.add('active');
+                });
+            }
+
+            // Open Schedule Report Modal
+            if (scheduleReportBtn && scheduleReportModal) {
+                scheduleReportBtn.addEventListener('click', () => {
+                    scheduleReportModal.classList.add('active');
+                });
+            }
+
+            // Close Modals
+            closeModalBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (generateReportModal) generateReportModal.classList.remove('active');
+                    if (scheduleReportModal) scheduleReportModal.classList.remove('active');
+                });
+            });
+
+            // Close modals when clicking outside
+            window.addEventListener('click', (e) => {
+                if (generateReportModal && e.target === generateReportModal) {
+                    generateReportModal.classList.remove('active');
+                }
+                if (scheduleReportModal && e.target === scheduleReportModal) {
+                    scheduleReportModal.classList.remove('active');
+                }
+            });
+
+            // Handle Report Form Submission
+            if (reportForm) {
+                reportForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    
+                    if (!validateReportForm()) return;
+                    
+                    showLoading();
+                    
+                    setTimeout(() => {
+                        hideLoading();
+                        generateReportModal.classList.remove('active');
+                        showNotification('Report generated successfully!', 'success');
+                        reportForm.reset();
+                    }, 2000);
+                });
+            }
+
+            // Handle Schedule Form Submission
+            if (scheduleForm) {
+                scheduleForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    
+                    if (!validateScheduleForm()) return;
+                    
+                    showLoading();
+                    
+                    setTimeout(() => {
+                        hideLoading();
+                        scheduleReportModal.classList.remove('active');
+                        showNotification('Report scheduled successfully!', 'success');
+                        scheduleForm.reset();
+                    }, 1500);
+                });
+            }
+
+            // Handle Filter Button
+            if (filterBtn) {
+                filterBtn.addEventListener('click', () => {
+                    showNotification('Filters applied successfully!', 'info');
+                });
+            }
+        }
+
+        function initTabs() {
+            // Desktop tabs
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabId = button.getAttribute('data-tab');
+                    
+                    // Update active tab button
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('active', 'text-nskblue', 'border-nskblue');
+                        btn.classList.add('border-gray-300', 'text-gray-700');
+                    });
+                    
+                    button.classList.add('active', 'text-nskblue', 'border-nskblue');
+                    button.classList.remove('border-gray-300', 'text-gray-700');
+                    
+                    // Show active tab content
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                        content.classList.remove('active');
+                    });
+                    
+                    const activeTab = document.getElementById(`${tabId}Tab`);
+                    if (activeTab) {
+                        activeTab.classList.remove('hidden');
+                        activeTab.classList.add('active');
+                    }
+                    
+                    // Update mobile tabs to match
+                    mobileTabBtns.forEach(btn => {
+                        if (btn.getAttribute('data-tab') === tabId) {
+                            btn.classList.remove('bg-gray-200', 'text-gray-700');
+                            btn.classList.add('bg-nskblue', 'text-white');
+                        } else {
+                            btn.classList.remove('bg-nskblue', 'text-white');
+                            btn.classList.add('bg-gray-200', 'text-gray-700');
+                        }
+                    });
+                });
+            });
+            
+            // Mobile tabs
+            mobileTabBtns.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabId = button.getAttribute('data-tab');
+                    
+                    // Update active mobile tab button
+                    mobileTabBtns.forEach(btn => {
+                        btn.classList.remove('bg-nskblue', 'text-white');
+                        btn.classList.add('bg-gray-200', 'text-gray-700');
+                    });
+                    
+                    button.classList.remove('bg-gray-200', 'text-gray-700');
+                    button.classList.add('bg-nskblue', 'text-white');
+                    
+                    // Update desktop tabs to match
+                    tabButtons.forEach(btn => {
+                        if (btn.getAttribute('data-tab') === tabId) {
+                            btn.classList.remove('border-gray-300', 'text-gray-700');
+                            btn.classList.add('active', 'text-nskblue', 'border-nskblue');
+                        } else {
+                            btn.classList.remove('active', 'text-nskblue', 'border-nskblue');
+                            btn.classList.add('border-gray-300', 'text-gray-700');
+                        }
+                    });
+                    
+                    // Show active tab content
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                        content.classList.remove('active');
+                    });
+                    
+                    const activeTab = document.getElementById(`${tabId}Tab`);
+                    if (activeTab) {
+                        activeTab.classList.remove('hidden');
+                        activeTab.classList.add('active');
+                    }
+                });
+            });
+        }
+
+        function initReportActions() {
+            // View report buttons in cards
+            document.addEventListener('click', (e) => {
+                if (e.target.classList.contains('view-report-btn') || e.target.closest('.view-report-btn')) {
+                    showLoading();
+                    
+                    setTimeout(() => {
+                        hideLoading();
+                        showNotification('Report opened in new tab', 'info');
+                    }, 1000);
+                }
+                
+                if (e.target.classList.contains('download-report-btn') || e.target.closest('.download-report-btn')) {
+                    showLoading();
+                    
+                    setTimeout(() => {
+                        hideLoading();
+                        showNotification('Report downloaded successfully!', 'success');
+                    }, 1000);
+                }
+            });
+        }
+
+        function initCharts() {
+            // Bar Chart - Report Trends
+            const trendsCtx = document.getElementById('reportTrendsChart');
+            if (trendsCtx) {
+                reportTrendsChart = new Chart(trendsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                        datasets: [{
+                            label: 'Reports Generated',
+                            data: [12, 19, 15, 17, 14, 16, 18, 20, 22, 19, 25, 28],
+                            backgroundColor: '#1e40af',
+                            borderColor: '#1e3a8a',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { 
+                                display: false 
+                            } 
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 5
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Pie Chart - Report Types
+            const typesCtx = document.getElementById('reportTypesChart');
+            if (typesCtx) {
+                reportTypesChart = new Chart(typesCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Academic', 'Attendance', 'Financial', 'Behavioral', 'Other'],
+                        datasets: [{
+                            data: [35, 25, 20, 15, 5],
+                            backgroundColor: ['#10b981', '#1e40af', '#f59e0b', '#ef4444', '#6b7280'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { 
+                                position: 'bottom' 
+                            } 
+                        }
+                    }
+                });
+            }
+
+            // Bar Chart - Academic Performance
+            const academicCtx = document.getElementById('academicPerformanceChart');
+            if (academicCtx) {
+                academicPerformanceChart = new Chart(academicCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Grade 10A', 'Grade 10B', 'Grade 11A', 'Grade 11B', 'Grade 12A', 'Grade 12B'],
+                        datasets: [{
+                            label: 'Average Score (%)',
+                            data: [76, 72, 85, 79, 88, 82],
+                            backgroundColor: '#10b981',
+                            borderColor: '#0d9668',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { 
+                                display: false 
+                            } 
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Pie Chart - Attendance Distribution
+            const attendanceCtx = document.getElementById('attendanceDistributionChart');
+            if (attendanceCtx) {
+                attendanceDistributionChart = new Chart(attendanceCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Present', 'Absent', 'Late', 'Excused'],
+                        datasets: [{
+                            data: [85, 5, 7, 3],
+                            backgroundColor: ['#10b981', '#ef4444', '#f59e0b', '#6b7280'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { 
+                                position: 'bottom' 
+                            } 
+                        }
+                    }
+                });
+            }
+
+            // Bar Chart - Fee Collection
+            const feeCtx = document.getElementById('feeCollectionChart');
+            if (feeCtx) {
+                feeCollectionChart = new Chart(feeCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                        datasets: [{
+                            label: 'Fee Collection (₦)',
+                            data: [420000, 480000, 510000, 470000, 520000, 490000, 530000, 550000, 580000, 560000, 590000, 610000],
+                            backgroundColor: '#f59e0b',
+                            borderColor: '#d97706',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { 
+                                display: false 
+                            } 
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '₦' + (value / 1000) + 'K';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Pie Chart - Expense Distribution
+            const expenseCtx = document.getElementById('expenseDistributionChart');
+            if (expenseCtx) {
+                expenseDistributionChart = new Chart(expenseCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Salaries', 'Infrastructure', 'Utilities', 'Supplies', 'Other'],
+                        datasets: [{
+                            data: [45, 20, 15, 12, 8],
+                            backgroundColor: ['#ef4444', '#1e40af', '#10b981', '#f59e0b', '#6b7280'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { 
+                                position: 'bottom' 
+                            } 
+                        }
+                    }
+                });
+            }
+        }
+
+        function validateReportForm() {
+            const reportType = document.getElementById('reportType');
+            const reportPeriod = document.getElementById('reportPeriod');
+            
+            if (!reportType.value) {
+                showNotification('Please select a report type', 'error');
+                reportType.focus();
+                return false;
+            }
+            
+            if (!reportPeriod.value) {
+                showNotification('Please select a time period', 'error');
+                reportPeriod.focus();
+                return false;
+            }
+            
+            return true;
+        }
+
+        function validateScheduleForm() {
+            const scheduledReportType = document.getElementById('scheduledReportType');
+            const scheduleFrequency = document.getElementById('scheduleFrequency');
+            
+            if (!scheduledReportType.value) {
+                showNotification('Please select a report type', 'error');
+                scheduledReportType.focus();
+                return false;
+            }
+            
+            if (!scheduleFrequency.value) {
+                showNotification('Please select a frequency', 'error');
+                scheduleFrequency.focus();
+                return false;
+            }
+            
+            return true;
+        }
+
+        function showLoading() {
+            if (loadingOverlay) {
+                loadingOverlay.classList.remove('hidden');
+            }
+        }
+
+        function hideLoading() {
+            if (loadingOverlay) {
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            if (!notificationToast || !toastMessage) return;
+            
+            // Set message and type
+            toastMessage.textContent = message;
+            notificationToast.className = `notification-toast ${type}`;
+            
+            // Update icon based on type
+            const icon = notificationToast.querySelector('i');
+            if (icon) {
+                switch(type) {
+                    case 'success':
+                        icon.className = 'fas fa-check mr-2';
+                        break;
+                    case 'error':
+                        icon.className = 'fas fa-exclamation-triangle mr-2';
+                        break;
+                    case 'warning':
+                        icon.className = 'fas fa-exclamation-circle mr-2';
+                        break;
+                    case 'info':
+                        icon.className = 'fas fa-info-circle mr-2';
+                        break;
+                }
+            }
+            
+            // Show notification
+            notificationToast.classList.add('show');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                notificationToast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

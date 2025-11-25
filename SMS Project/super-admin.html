@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Dashboard - Northland Schools Kano</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nskblue: '#1e40af',
+                        nsklightblue: '#3b82f6',
+                        nsknavy: '#1e3a8a',
+                        nskgold: '#f59e0b',
+                        nsklight: '#f0f9ff',
+                        nskgreen: '#10b981',
+                        nskred: '#ef4444',
+                        nskpurple: '#8b5cf6',
+                        nskorange: '#f97316',
+                        nskcyan: '#06b6d4'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #f8fafc;
+        }
+        
+        .logo-container {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+        }
+        
+        .dashboard-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .sidebar {
+            transition: all 0.3s ease;
+            width: 250px;
+        }
+        
+        .sidebar.collapsed {
+            width: 80px;
+        }
+        
+        .main-content {
+            transition: all 0.3s ease;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+        
+        .main-content.expanded {
+            margin-left: 80px;
+            width: calc(100% - 80px);
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                margin-left: -250px;
+            }
+            
+            .sidebar.mobile-show {
+                margin-left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+        
+        .notification-dot {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 12px;
+            height: 12px;
+            background-color: #ef4444;
+            border-radius: 50%;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .nav-tab {
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tab.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .data-table th {
+            background-color: #f9fafb;
+            font-weight: 600;
+        }
+        
+        .data-table tr:hover {
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="flex">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar bg-nsknavy text-white h-screen fixed top-0 left-0 z-10 overflow-y-auto">
+        <div class="p-5">
+            <div class="flex items-center justify-between mb-10">
+                <div class="flex items-center space-x-2">
+                    <div class="logo-container w-20 h-20 rounded-full flex items-center justify-center text-white font-bold">
+                      NSK
+                    </div>
+                    <h1 class="text-xl font-bold sidebar-text">NORTHLAND SCHOOLS</h1>
+                </div>
+                <button id="sidebarToggle" class="text-white">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg bg-nskblue">
+                    <i class="fas fa-tachometer-alt mr-3"></i> <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-users-cog mr-3"></i> <span class="sidebar-text">User Management</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-user-graduate mr-3"></i> <span class="sidebar-text">Students</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-chalkboard-teacher mr-3"></i> <span class="sidebar-text">Teachers</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-calendar-alt mr-3"></i> <span class="sidebar-text">Timetable</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-money-bill-wave mr-3"></i> <span class="sidebar-text">Finance</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-clipboard-check mr-3"></i> <span class="sidebar-text">Attendance</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-book mr-3"></i> <span class="sidebar-text">Academics</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-chart-line mr-3"></i> <span class="sidebar-text">Reports</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-comment-alt mr-3"></i> <span class="sidebar-text">SMS Center</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-cog mr-3"></i> <span class="sidebar-text">System Settings</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-shield-alt mr-3"></i> <span class="sidebar-text">Permissions</span>
+                </a>
+                <a href="#" class="nav-item block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-database mr-3"></i> <span class="sidebar-text">Backup & Restore</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-0 w-full p-5">
+            <div class="flex items-center space-x-3 bg-nskblue p-3 rounded-lg">
+                <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center">
+                    <span class="font-bold">SA</span>
+                </div>
+                <div class="sidebar-text">
+                    <p class="text-sm font-semibold">Super Admin</p>
+                    <p class="text-xs opacity-80">superadmin@northlandschools.com</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="bg-white shadow-md p-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <button id="mobileMenuToggle" class="md:hidden text-nsknavy">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h1 class="text-2xl font-bold text-nsknavy">Super Admin Dashboard</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <div class="flex items-center space-x-2 bg-nsklight rounded-full py-2 px-4">
+                            <i class="fas fa-search text-gray-500"></i>
+                            <input type="text" placeholder="Search..." class="bg-transparent outline-none w-32 md:w-64">
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <button class="text-nsknavy text-xl relative">
+                            <i class="fas fa-bell"></i>
+                            <div class="notification-dot"></div>
+                        </button>
+                    </div>
+                    
+                    <div class="relative">
+                        <button class="text-nsknavy text-xl relative">
+                            <i class="fas fa-envelope"></i>
+                            <div class="notification-dot"></div>
+                        </button>
+                    </div>
+                    
+                    <div class="hidden md:flex items-center space-x-2">
+                        <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center text-white font-bold">
+                            SA
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-nsknavy">Super Admin</p>
+                            <p class="text-xs text-gray-600">Full System Access</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Content -->
+        <div class="p-6">
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nsklightblue p-4 rounded-full mr-4">
+                        <i class="fas fa-user-graduate text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Total Students</p>
+                        <p class="text-2xl font-bold text-nsknavy">1,245</p>
+                        <p class="text-xs text-nskgreen"><i class="fas fa-arrow-up"></i> 5% from last month</p>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskgreen p-4 rounded-full mr-4">
+                        <i class="fas fa-money-bill-wave text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Fee Collection</p>
+                        <p class="text-2xl font-bold text-nsknavy">₦4.8M</p>
+                        <p class="text-xs text-nskgreen"><i class="fas fa-arrow-up"></i> 12% from last month</p>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskgold p-4 rounded-full mr-4">
+                        <i class="fas fa-chalkboard-teacher text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Teaching Staff</p>
+                        <p class="text-2xl font-bold text-nsknavy">68</p>
+                        <p class="text-xs text-gray-600">5 vacancies</p>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskpurple p-4 rounded-full mr-4">
+                        <i class="fas fa-comment-alt text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">SMS Balance</p>
+                        <p class="text-2xl font-bold text-nsknavy">1,250</p>
+                        <p class="text-xs text-nskred"><i class="fas fa-exclamation-circle"></i> Low balance</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-nsknavy mb-4">Student Distribution</h2>
+                    <div class="chart-container">
+                        <canvas id="studentDistributionChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-nsknavy mb-4">Attendance Overview</h2>
+                    <div class="chart-container">
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-nsknavy mb-4">Fee Collection Progress</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex justify-between mb-2">
+                                <span class="text-gray-600">Term 1 Fees</span>
+                                <span class="font-semibold">92%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill bg-nskgreen" style="width: 92%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between mb-2">
+                                <span class="text-gray-600">Term 2 Fees</span>
+                                <span class="font-semibold">78%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill bg-nskgold" style="width: 78%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between mb-2">
+                                <span class="text-gray-600">Term 3 Fees</span>
+                                <span class="font-semibold">65%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill bg-nskred" style="width: 65%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SMS Control Panel -->
+            <div class="dashboard-card bg-white rounded-xl shadow-md p-6 mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-nsknavy">SMS Control Center</h2>
+                    <button id="openSMSModal" class="bg-nskblue text-white px-4 py-2 rounded-lg hover:bg-nsknavy transition">
+                        <i class="fas fa-plus mr-2"></i> Send New SMS
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">SMS Balance</span>
+                            <span class="text-nskgreen">1,250</span>
+                        </div>
+                        <div class="progress-bar mb-2">
+                            <div class="progress-fill bg-nskgreen" style="width: 25%"></div>
+                        </div>
+                        <p class="text-sm text-gray-600">1,250 of 5,000 units remaining</p>
+                        <button class="mt-3 text-nskblue text-sm font-semibold hover:underline">Top Up</button>
+                    </div>
+                    
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">SMS Usage</span>
+                            <span class="text-nskgold">3,750</span>
+                        </div>
+                        <div class="progress-bar mb-2">
+                            <div class="progress-fill bg-nskgold" style="width: 75%"></div>
+                        </div>
+                        <p class="text-sm text-gray-600">3,750 units used this month</p>
+                        <button class="mt-3 text-nskblue text-sm font-semibold hover:underline">View Usage Report</button>
+                    </div>
+                    
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">Delivery Rate</span>
+                            <span class="text-nskgreen">98.5%</span>
+                        </div>
+                        <div class="progress-bar mb-2">
+                            <div class="progress-fill bg-nskgreen" style="width: 98.5%"></div>
+                        </div>
+                        <p class="text-sm text-gray-600">Excellent delivery performance</p>
+                        <button class="mt-3 text-nskblue text-sm font-semibold hover:underline">View Delivery Report</button>
+                    </div>
+                </div>
+                
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold text-nsknavy mb-4">Quick SMS Templates</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <button class="bg-nsklightblue text-white p-3 rounded-lg text-center hover:bg-nsknavy transition">
+                            <i class="fas fa-clipboard-check mb-2"></i>
+                            <p>Attendance Alert</p>
+                        </button>
+                        
+                        <button class="bg-nskgreen text-white p-3 rounded-lg text-center hover:bg-green-700 transition">
+                            <i class="fas fa-money-bill-wave mb-2"></i>
+                            <p>Fee Reminder</p>
+                        </button>
+                        
+                        <button class="bg-nskgold text-white p-3 rounded-lg text-center hover:bg-yellow-600 transition">
+                            <i class="fas fa-calendar-alt mb-2"></i>
+                            <p>Event Notice</p>
+                        </button>
+                        
+                        <button class="bg-nskred text-white p-3 rounded-lg text-center hover:bg-red-700 transition">
+                            <i class="fas fa-exclamation-triangle mb-2"></i>
+                            <p>Emergency Alert</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Management Tabs -->
+            <div class="dashboard-card bg-white rounded-xl shadow-md p-6 mb-8">
+                <h2 class="text-xl font-bold text-nsknavy mb-6">System Management</h2>
+                
+                <div class="border-b border-gray-200 mb-6">
+                    <div class="flex flex-wrap -mb-px">
+                        <button class="nav-tab py-3 px-6 font-medium text-gray-500 hover:text-nskblue active" data-tab="users">
+                            <i class="fas fa-users mr-2"></i> User Management
+                        </button>
+                        <button class="nav-tab py-3 px-6 font-medium text-gray-500 hover:text-nskblue" data-tab="permissions">
+                            <i class="fas fa-shield-alt mr-2"></i> Permissions
+                        </button>
+                        <button class="nav-tab py-3 px-6 font-medium text-gray-500 hover:text-nskblue" data-tab="backup">
+                            <i class="fas fa-database mr-2"></i> Backup & Restore
+                        </button>
+                        <button class="nav-tab py-3 px-6 font-medium text-gray-500 hover:text-nskblue" data-tab="settings">
+                            <i class="fas fa-cog mr-2"></i> System Settings
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Users Tab -->
+                <div id="users" class="tab-content active">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">All System Users</h3>
+                        <button class="bg-nskblue text-white px-4 py-2 rounded-lg hover:bg-nsknavy transition">
+                            <i class="fas fa-plus mr-2"></i> Add User
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Last Login</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Admin User</td>
+                                    <td>admin@northlandschools.com</td>
+                                    <td>Administrator</td>
+                                    <td><span class="px-2 py-1 bg-nskgreen text-white rounded-full text-xs">Active</span></td>
+                                    <td>Today, 09:45 AM</td>
+                                    <td>
+                                        <button class="text-nskblue hover:text-nsknavy mr-2"><i class="fas fa-edit"></i></button>
+                                        <button class="text-nskred hover:text-red-700"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Finance Manager</td>
+                                    <td>finance@northlandschools.com</td>
+                                    <td>Finance Manager</td>
+                                    <td><span class="px-2 py-1 bg-nskgreen text-white rounded-full text-xs">Active</span></td>
+                                    <td>Yesterday, 03:20 PM</td>
+                                    <td>
+                                        <button class="text-nskblue hover:text-nsknavy mr-2"><i class="fas fa-edit"></i></button>
+                                        <button class="text-nskred hover:text-red-700"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Academic Head</td>
+                                    <td>academics@northlandschools.com</td>
+                                    <td>Academic Manager</td>
+                                    <td><span class="px-2 py-1 bg-nskgold text-white rounded-full text-xs">Pending</span></td>
+                                    <td>2 days ago</td>
+                                    <td>
+                                        <button class="text-nskblue hover:text-nsknavy mr-2"><i class="fas fa-edit"></i></button>
+                                        <button class="text-nskred hover:text-red-700"><i class="fas fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Permissions Tab -->
+                <div id="permissions" class="tab-content">
+                    <h3 class="text-lg font-semibold mb-4">Role Permissions</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-nsklight rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Administrator</h4>
+                            <ul class="space-y-2 text-sm">
+                                <li class="flex items-center"><i class="fas fa-check text-nskgreen mr-2"></i> Full System Access</li>
+                                <li class="flex items-center"><i class="fas fa-check text-nskgreen mr-2"></i> User Management</li>
+                                <li class="flex items-center"><i class="fas fa-check text-nskgreen mr-2"></i> System Settings</li>
+                            </ul>
+                            <button class="mt-4 w-full bg-nskblue text-white py-2 rounded-lg hover:bg-nsknavy transition">Edit Permissions</button>
+                        </div>
+                        
+                        <div class="bg-nsklight rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Finance Manager</h4>
+                            <ul class="space-y-2 text-sm">
+                                <li class="flex items-center"><i class="fas fa-check text-nskgreen mr-2"></i> Fee Management</li>
+                                <li class="flex items-center"><i class="fas fa-check text-nskgreen mr-2"></i> Financial Reports</li>
+                                <li class="flex items-center"><i class="fas fa-times text-nskred mr-2"></i> User Management</li>
+                            </ul>
+                            <button class="mt-4 w-full bg-nskblue text-white py-2 rounded-lg hover:bg-nsknavy transition">Edit Permissions</button>
+                        </div>
+                        
+                        <div class="bg-nsklight rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Academic Manager</h4>
+                            <ul class="space-y-2 text-sm">
+                                <li class="flex items-center"><i class="fas fa-check text-nskgreen mr-2"></i> Student Management</li>
+                                <li class="flex items-center"><i class="fas fa-check text-nskgreen mr-2"></i> Academic Reports</li>
+                                <li class="flex items-center"><i class="fas fa-times text-nskred mr-2"></i> System Settings</li>
+                            </ul>
+                            <button class="mt-4 w-full bg-nskblue text-white py-2 rounded-lg hover:bg-nsknavy transition">Edit Permissions</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Backup & Restore Tab -->
+                <div id="backup" class="tab-content">
+                    <h3 class="text-lg font-semibold mb-4">Database Management</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-nsklight rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Backup Database</h4>
+                            <p class="text-sm text-gray-600 mb-4">Create a backup of all system data</p>
+                            <div class="flex items-center space-x-4">
+                                <button class="bg-nskgreen text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+                                    <i class="fas fa-download mr-2"></i> Create Backup
+                                </button>
+                                <div>
+                                    <p class="text-sm font-semibold">Last Backup</p>
+                                    <p class="text-xs text-gray-600">Nov 15, 2023 - 14:30</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-nsklight rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Restore Database</h4>
+                            <p class="text-sm text-gray-600 mb-4">Restore system from a previous backup</p>
+                            <div class="flex items-center space-x-4">
+                                <button class="bg-nskorange text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition">
+                                    <i class="fas fa-upload mr-2"></i> Restore Backup
+                                </button>
+                                <div>
+                                    <p class="text-sm font-semibold">Available Backups</p>
+                                    <p class="text-xs text-gray-600">5 backup files</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <h4 class="font-semibold mb-3">Backup History</h4>
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Backup Date</th>
+                                        <th>File Size</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Nov 15, 2023 - 14:30</td>
+                                        <td>45.2 MB</td>
+                                        <td><span class="px-2 py-1 bg-nskgreen text-white rounded-full text-xs">Completed</span></td>
+                                        <td>
+                                            <button class="text-nskblue hover:text-nsknavy mr-2"><i class="fas fa-download"></i></button>
+                                            <button class="text-nskred hover:text-red-700"><i class="fas fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Nov 8, 2023 - 09:15</td>
+                                        <td>44.8 MB</td>
+                                        <td><span class="px-2 py-1 bg-nskgreen text-white rounded-full text-xs">Completed</span></td>
+                                        <td>
+                                            <button class="text-nskblue hover:text-nsknavy mr-2"><i class="fas fa-download"></i></button>
+                                            <button class="text-nskred hover:text-red-700"><i class="fas fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Nov 1, 2023 - 16:45</td>
+                                        <td>43.5 MB</td>
+                                        <td><span class="px-2 py-1 bg-nskgreen text-white rounded-full text-xs">Completed</span></td>
+                                        <td>
+                                            <button class="text-nskblue hover:text-nsknavy mr-2"><i class="fas fa-download"></i></button>
+                                            <button class="text-nskred hover:text-red-700"><i class="fas fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- System Settings Tab -->
+                <div id="settings" class="tab-content">
+                    <h3 class="text-lg font-semibold mb-4">System Configuration</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-nsklight rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">General Settings</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">School Name</label>
+                                    <input type="text" class="w-full p-2 border border-gray-300 rounded-lg" value="Northland Schools Kano">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Academic Year</label>
+                                    <input type="text" class="w-full p-2 border border-gray-300 rounded-lg" value="2023/2024">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Timezone</label>
+                                    <select class="w-full p-2 border border-gray-300 rounded-lg">
+                                        <option>Africa/Lagos (WAT)</option>
+                                        <option>UTC</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button class="mt-4 w-full bg-nskblue text-white py-2 rounded-lg hover:bg-nsknavy transition">Save Changes</button>
+                        </div>
+                        
+                        <div class="bg-nsklight rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">SMS Gateway Settings</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">SMS Provider</label>
+                                    <select class="w-full p-2 border border-gray-300 rounded-lg">
+                                        <option>Twilio</option>
+                                        <option>BulkSMS</option>
+                                        <option>Clickatell</option>
+                                        <option>Custom API</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+                                    <input type="password" class="w-full p-2 border border-gray-300 rounded-lg" value="••••••••••••••••">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Sender ID</label>
+                                    <input type="text" class="w-full p-2 border border-gray-300 rounded-lg" value="NORTHLAND">
+                                </div>
+                            </div>
+                            <button class="mt-4 w-full bg-nskblue text-white py-2 rounded-lg hover:bg-nsknavy transition">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activities and Notifications -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-nsknavy mb-4">Recent Activities</h2>
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <div class="bg-nsklightblue p-2 rounded-full mr-3 mt-1">
+                                <i class="fas fa-user-plus text-white text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">New student registered</p>
+                                <p class="text-sm text-gray-600">Ahmad Musa was added to Grade 10-B</p>
+                                <p class="text-xs text-gray-500">2 hours ago</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-nskgreen p-2 rounded-full mr-3 mt-1">
+                                <i class="fas fa-money-bill-wave text-white text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Fee payment received</p>
+                                <p class="text-sm text-gray-600">Yusuf Abdullahi paid Term 2 fees</p>
+                                <p class="text-xs text-gray-500">5 hours ago</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-nskgold p-2 rounded-full mr-3 mt-1">
+                                <i class="fas fa-clipboard-check text-white text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Exam results uploaded</p>
+                                <p class="text-sm text-gray-600">Mathematics mid-term results added</p>
+                                <p class="text-xs text-gray-500">Yesterday</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-nskred p-2 rounded-full mr-3 mt-1">
+                                <i class="fas fa-exclamation-triangle text-white text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Low attendance alert</p>
+                                <p class="text-sm text-gray-600">Grade 9-C has low attendance this week</p>
+                                <p class="text-xs text-gray-500">2 days ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card bg-white rounded-xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-nsknavy mb-4">Upcoming Events</h2>
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <div class="bg-nskblue text-white text-center p-2 rounded mr-3" style="min-width: 45px;">
+                                <p class="text-sm font-bold">20</p>
+                                <p class="text-xs">NOV</p>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Annual Sports Day</p>
+                                <p class="text-sm text-gray-600">School grounds, 9:00 AM</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-nskgreen text-white text-center p-2 rounded mr-3" style="min-width: 45px;">
+                                <p class="text-sm font-bold">25</p>
+                                <p class="text-xs">NOV</p>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Parent-Teacher Meeting</p>
+                                <p class="text-sm text-gray-600">All classrooms, 2:00 PM</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-nskgold text-white text-center p-2 rounded mr-3" style="min-width: 45px;">
+                                <p class="text-sm font-bold">30</p>
+                                <p class="text-xs">NOV</p>
+                            </div>
+                            <div>
+                                <p class="font-semibold">Science Fair</p>
+                                <p class="text-sm text-gray-600">Science block, 10:00 AM</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-nskred text-white text-center p-2 rounded mr-3" style="min-width: 45px;">
+                                <p class="text-sm font-bold">5</p>
+                                <p class="text-xs">DEC</p>
+                            </div>
+                            <div>
+                                <p class="font-semibold">End of Term Exams</p>
+                                <p class="text-sm text-gray-600">All classes</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-nsknavy mb-6">Quick Actions</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <a href="#" class="dashboard-card bg-white rounded-xl shadow-md p-5 text-center hover:shadow-lg transition">
+                        <div class="bg-nsklightblue p-3 rounded-full inline-flex items-center justify-center text-white text-xl mb-3">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                        <p class="font-semibold text-nsknavy">Add Student</p>
+                    </a>
+                    
+                    <a href="#" class="dashboard-card bg-white rounded-xl shadow-md p-5 text-center hover:shadow-lg transition">
+                        <div class="bg-nskgreen p-3 rounded-full inline-flex items-center justify-center text-white text-xl mb-3">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <p class="font-semibold text-nsknavy">Record Payment</p>
+                    </a>
+                    
+                    <a href="#" class="dashboard-card bg-white rounded-xl shadow-md p-5 text-center hover:shadow-lg transition">
+                        <div class="bg-nskgold p-3 rounded-full inline-flex items-center justify-center text-white text-xl mb-3">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <p class="font-semibold text-nsknavy">Take Attendance</p>
+                    </a>
+                    
+                    <a href="#" class="dashboard-card bg-white rounded-xl shadow-md p-5 text-center hover:shadow-lg transition">
+                        <div class="bg-nskpurple p-3 rounded-full inline-flex items-center justify-center text-white text-xl mb-3">
+                            <i class="fas fa-comment-alt"></i>
+                        </div>
+                        <p class="font-semibold text-nsknavy">Send SMS</p>
+                    </a>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="dashboard-card bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-bold text-nsknavy mb-4">System Status</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">Storage</span>
+                            <span class="text-nskgreen">Good</span>
+                        </div>
+                        <div class="progress-bar mb-2">
+                            <div class="progress-fill bg-nskgreen" style="width: 65%"></div>
+                        </div>
+                        <p class="text-sm text-gray-600">4.2GB of 10GB used</p>
+                    </div>
+                    
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">Performance</span>
+                            <span class="text-nskgreen">Excellent</span>
+                        </div>
+                        <div class="progress-bar mb-2">
+                            <div class="progress-fill bg-nskgreen" style="width: 92%"></div>
+                        </div>
+                        <p class="text-sm text-gray-600">Response time: 128ms</p>
+                    </div>
+                    
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">Uptime</span>
+                            <span class="text-nskgreen">Stable</span>
+                        </div>
+                        <div class="progress-bar mb-2">
+                            <div class="progress-fill bg-nskgreen" style="width: 100%"></div>
+                        </div>
+                        <p class="text-sm text-gray-600">99.98% this month</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-nsknavy text-white py-8 mt-12">
+            <div class="container mx-auto px-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div>
+                        <div class="flex items-center space-x-2 mb-4">
+                            <div class="logo-container w-10 h-10 rounded-full flex items-center justify-center text-white font-bold">
+                                NSK
+                            </div>
+                            <h3 class="text-xl font-bold">NORTHLAND SCHOOLS KANO</h3>
+                        </div>
+                        <p class="text-blue-100">Dream Big, Study Hard & Make It Happen</p>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4">Contact Info</h4>
+                        <p class="text-blue-100 mb-2"><i class="fas fa-phone-alt mr-2"></i> +234 801 234 5678</p>
+                        <p class="text-blue-100 mb-2"><i class="fas fa-envelope mr-2"></i> info@northlandschools.com</p>
+                        <p class="text-blue-100"><i class="fas fa-map-marker-alt mr-2"></i> Kano, Nigeria</p>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4">Quick Links</h4>
+                        <ul class="space-y-2">
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Dashboard</a></li>
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Student Portal</a></li>
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Teacher Resources</a></li>
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Parent Guide</a></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="border-t border-blue-800 mt-8 pt-8 text-center text-blue-200">
+                    <p>&copy; 2023 Northland Schools Kano. All rights reserved.</p>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- SMS Modal -->
+    <div id="smsModal" class="modal">
+        <div class="modal-content">
+            <div class="bg-nsknavy text-white p-4 rounded-t-lg flex justify-between items-center">
+                <h3 class="text-xl font-bold">Send SMS</h3>
+                <button id="closeSMSModal" class="text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Recipients</label>
+                    <select class="w-full p-2 border border-gray-300 rounded-lg">
+                        <option value="all">All Students & Parents</option>
+                        <option value="students">All Students</option>
+                        <option value="parents">All Parents</option>
+                        <option value="teachers">All Teachers</option>
+                        <option value="staff">All Staff</option>
+                        <option value="specific">Specific Group/Class</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Message</label>
+                    <textarea class="w-full p-2 border border-gray-300 rounded-lg h-32" placeholder="Type your message here..."></textarea>
+                    <div class="flex justify-between mt-1 text-sm text-gray-500">
+                        <span>Message length: <span id="messageLength">0</span> characters</span>
+                        <span>SMS count: <span id="smsCount">0</span></span>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Schedule</label>
+                    <div class="flex items-center space-x-4">
+                        <label class="flex items-center">
+                            <input type="radio" name="schedule" value="now" checked>
+                            <span class="ml-2">Send Now</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="schedule" value="later">
+                            <span class="ml-2">Schedule for Later</span>
+                        </label>
+                    </div>
+                    <div id="scheduleDateTime" class="mt-2 hidden">
+                        <input type="datetime-local" class="w-full p-2 border border-gray-300 rounded-lg">
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100">Cancel</button>
+                    <button class="px-4 py-2 bg-nskblue text-white rounded-lg hover:bg-nsknavy">Send SMS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sidebar toggle functionality
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('collapsed');
+            document.querySelector('.main-content').classList.toggle('expanded');
+            document.querySelectorAll('.sidebar-text').forEach(el => {
+                el.classList.toggle('hidden');
+            });
+        });
+
+        // Mobile menu toggle
+        document.getElementById('mobileMenuToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('mobile-show');
+        });
+
+        // SMS Modal functionality
+        document.getElementById('openSMSModal').addEventListener('click', function() {
+            document.getElementById('smsModal').classList.add('active');
+        });
+
+        document.getElementById('closeSMSModal').addEventListener('click', function() {
+            document.getElementById('smsModal').classList.remove('active');
+        });
+
+        // Schedule radio button functionality
+        document.querySelectorAll('input[name="schedule"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const scheduleDateTime = document.getElementById('scheduleDateTime');
+                if (this.value === 'later') {
+                    scheduleDateTime.classList.remove('hidden');
+                } else {
+                    scheduleDateTime.classList.add('hidden');
+                }
+            });
+        });
+
+        // Message length counter
+        const messageTextarea = document.querySelector('textarea');
+        const messageLength = document.getElementById('messageLength');
+        const smsCount = document.getElementById('smsCount');
+        
+        if (messageTextarea) {
+            messageTextarea.addEventListener('input', function() {
+                const length = this.value.length;
+                messageLength.textContent = length;
+                
+                // Calculate SMS count (assuming 160 characters per SMS)
+                const count = Math.ceil(length / 160);
+                smsCount.textContent = count;
+            });
+        }
+
+        // Tab functionality
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Remove active class from all tabs and contents
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked tab and corresponding content
+                this.classList.add('active');
+                const tabId = this.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        // Initialize charts
+        document.addEventListener('DOMContentLoaded', function() {
+            // Student Distribution Pie Chart
+            const studentDistributionCtx = document.getElementById('studentDistributionChart').getContext('2d');
+            const studentDistributionChart = new Chart(studentDistributionCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Primary', 'Junior Secondary', 'Senior Secondary', 'Nursery'],
+                    datasets: [{
+                        data: [420, 380, 320, 125],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.7)',
+                            'rgba(16, 185, 129, 0.7)',
+                            'rgba(245, 158, 11, 0.7)',
+                            'rgba(139, 92, 246, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(59, 130, 246)',
+                            'rgb(16, 185, 129)',
+                            'rgb(245, 158, 11)',
+                            'rgb(139, 92, 246)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Attendance Bar Chart
+            const attendanceCtx = document.getElementById('attendanceChart').getContext('2d');
+            const attendanceChart = new Chart(attendanceCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+                    datasets: [{
+                        label: 'Present',
+                        data: [95, 92, 94, 96, 90, 85],
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        borderColor: 'rgb(16, 185, 129)',
+                        borderWidth: 1
+                    }, {
+                        label: 'Absent',
+                        data: [5, 8, 6, 4, 10, 15],
+                        backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                        borderColor: 'rgb(239, 68, 68)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Percentage (%)'
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+        // Simulate live notifications
+        setInterval(() => {
+            const notifications = document.querySelectorAll('.notification-dot');
+            notifications.forEach(dot => {
+                dot.style.display = Math.random() > 0.3 ? 'block' : 'none';
+            });
+        }, 3000);
+    </script>
+</body>
+</html>

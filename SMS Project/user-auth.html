@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Northland Schools Kano</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nskblue: '#1e40af',
+                        nsklightblue: '#3b82f6',
+                        nsknavy: '#1e3a8a',
+                        nskgold: '#f59e0b',
+                        nsklight: '#f0f9ff',
+                        nskgreen: '#10b981',
+                        nskred: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+        
+        :root {
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 80px;
+            --transition-speed: 0.3s;
+        }
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #f8fafc;
+        }
+        
+        .user-card {
+            transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
+        }
+        
+        .user-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .role-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .notification-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-left: 4px solid #10b981;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .notification-toast.show {
+            transform: translateX(0);
+        }
+        
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1e40af;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .user-table tbody tr {
+            transition: all 0.3s ease;
+        }
+        
+        .user-table tbody tr:hover {
+            background-color: #f0f9ff;
+        }
+        
+        .fade-out {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+    </style>
+</head>
+<body class="flex">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar bg-nsknavy text-white h-screen fixed top-0 left-0 z-10">
+        <div class="p-5">
+            <div class="flex items-center justify-between mb-10">
+                <div class="flex items-center space-x-2">
+                    <div class="w-12 h-12 rounded-full bg-white flex items-center justify-center text-nskblue font-bold">
+                        NSK
+                    </div>
+                    <h1 class="text-xl font-bold sidebar-text">NORTHLAND SCHOOLS</h1>
+                </div>
+                <button id="sidebarToggle" class="text-white">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-tachometer-alt mr-3"></i> <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg bg-nskblue transition">
+                    <i class="fas fa-users-cog mr-3"></i> <span class="sidebar-text">User Management</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-user-graduate mr-3"></i> <span class="sidebar-text">Students</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-chalkboard-teacher mr-3"></i> <span class="sidebar-text">Teachers</span>
+                </a>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="bg-white shadow-md p-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <button id="mobileMenuToggle" class="md:hidden text-nsknavy">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h1 class="text-2xl font-bold text-nsknavy">User Management</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 bg-nsklight rounded-full py-2 px-4">
+                        <i class="fas fa-search text-gray-500"></i>
+                        <input type="text" placeholder="Search..." class="bg-transparent outline-none w-32 md:w-64">
+                    </div>
+                    
+                    <div class="relative">
+                        <i class="fas fa-bell text-nsknavy text-xl"></i>
+                        <div class="absolute -top-1 -right-1 bg-nskred text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">3</div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-2">
+                        <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center text-white font-bold">
+                            SA
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-nsknavy">Super Admin</p>
+                            <p class="text-xs text-gray-600">Full Access</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- User Management Content -->
+        <div class="p-6">
+            <!-- Enhanced stats overview with more detailed metrics -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                <div class="user-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nsklightblue p-4 rounded-full mr-4">
+                        <i class="fas fa-users text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Total Users</p>
+                        <p class="text-2xl font-bold text-nsknavy">1,425</p>
+                        <p class="text-xs text-nskgreen"><i class="fas fa-arrow-up"></i> 12% from last month</p>
+                    </div>
+                </div>
+                
+                <div class="user-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskgreen p-4 rounded-full mr-4">
+                        <i class="fas fa-chalkboard-teacher text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Teachers</p>
+                        <p class="text-2xl font-bold text-nsknavy">68</p>
+                        <p class="text-xs text-gray-600">5 vacancies</p>
+                    </div>
+                </div>
+                
+                <div class="user-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskgold p-4 rounded-full mr-4">
+                        <i class="fas fa-user-graduate text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Students</p>
+                        <p class="text-2xl font-bold text-nsknavy">1,245</p>
+                        <p class="text-xs text-nskgreen"><i class="fas fa-arrow-up"></i> 5% from last month</p>
+                    </div>
+                </div>
+                
+                <div class="user-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nsklightblue p-4 rounded-full mr-4">
+                        <i class="fas fa-user-friends text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Parents</p>
+                        <p class="text-2xl font-bold text-nsknavy">112</p>
+                        <p class="text-xs text-nskred">12 pending approval</p>
+                    </div>
+                </div>
+                
+                <!-- Added new active users metric -->
+                <div class="user-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-purple-500 p-4 rounded-full mr-4">
+                        <i class="fas fa-user-check text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Active Today</p>
+                        <p class="text-2xl font-bold text-nsknavy">892</p>
+                        <p class="text-xs text-nskgreen">62% online rate</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced action bar with bulk operations and advanced filters -->
+            <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+                    <h2 class="text-xl font-bold text-nsknavy">User Management Hub</h2>
+                    
+                    <div class="flex flex-wrap gap-4">
+                        <div class="relative">
+                            <input type="text" id="searchUsers" placeholder="Search users..." 
+                                   class="pl-10 pr-4 py-2 border rounded-lg focus:border-nskblue w-64">
+                            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                        
+                        <select id="roleFilter" class="px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                            <option value="">All Roles</option>
+                            <option value="admin">Administrators</option>
+                            <option value="teacher">Teachers</option>
+                            <option value="student">Students</option>
+                            <option value="parent">Parents</option>
+                            <option value="staff">Staff</option>
+                        </select>
+                        
+                        <select id="statusFilter" class="px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="pending">Pending</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                        
+                        <button id="exportBtn" class="bg-nskgold text-white px-4 py-2 rounded-lg font-semibold hover:bg-yellow-600 transition flex items-center">
+                            <i class="fas fa-download mr-2"></i> Export
+                        </button>
+                        
+                        <button id="addUserBtn" class="bg-nskgreen text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-600 transition flex items-center">
+                            <i class="fas fa-plus mr-2"></i> Add User
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Added bulk operations panel -->
+                <div id="bulkOperations" class="hidden bg-nsklight p-4 rounded-lg border-l-4 border-nskblue">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <span class="text-nsknavy font-semibold">Bulk Operations:</span>
+                            <span id="selectedCount" class="text-sm text-gray-600">0 users selected</span>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="bulkActivate" class="bg-nskgreen text-white px-3 py-1 rounded text-sm hover:bg-green-600 transition">
+                                <i class="fas fa-check mr-1"></i> Activate
+                            </button>
+                            <button id="bulkDeactivate" class="bg-nskred text-white px-3 py-1 rounded text-sm hover:bg-red-600 transition">
+                                <i class="fas fa-times mr-1"></i> Deactivate
+                            </button>
+                            <button id="bulkDelete" class="bg-gray-600 text-white px-3 py-1 rounded text-sm hover:bg-gray-700 transition">
+                                <i class="fas fa-trash mr-1"></i> Delete
+                            </button>
+                            <button id="clearSelection" class="bg-gray-300 text-gray-700 px-3 py-1 rounded text-sm hover:bg-gray-400 transition">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced users table with bulk selection and more features -->
+            <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full user-table">
+                        <thead>
+                            <tr>
+                                <th class="py-3 px-6 text-left text-nsknavy">
+                                    <input type="checkbox" id="selectAll" class="rounded border-gray-300 text-nskblue focus:ring-nskblue">
+                                </th>
+                                <th class="py-3 px-6 text-left text-nsknavy cursor-pointer hover:bg-gray-50" data-sort="user">
+                                    User <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="py-3 px-6 text-left text-nsknavy cursor-pointer hover:bg-gray-50" data-sort="role">
+                                    Role <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="py-3 px-6 text-left text-nsknavy cursor-pointer hover:bg-gray-50" data-sort="status">
+                                    Status <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="py-3 px-6 text-left text-nsknavy">Permissions</th>
+                                <th class="py-3 px-6 text-left text-nsknavy cursor-pointer hover:bg-gray-50" data-sort="login">
+                                    Last Login <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="py-3 px-6 text-left text-nsknavy">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody" class="divide-y divide-gray-200">
+                            <!-- User rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Enhanced pagination with more options -->
+                <div class="flex flex-col md:flex-row items-center justify-between border-t border-gray-200 px-6 py-4 gap-4">
+                    <div class="flex items-center space-x-4">
+                        <p class="text-sm text-gray-700">
+                            Showing <span class="font-medium" id="showingStart">1</span> to <span class="font-medium" id="showingEnd">5</span> of <span class="font-medium" id="totalUsers">0</span> results
+                        </p>
+                        <select id="pageSize" class="text-sm border rounded px-2 py-1">
+                            <option value="5">5 per page</option>
+                            <option value="10">10 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-2" id="paginationControls">
+                        <!-- Pagination buttons will be generated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Enhanced Add User Modal with more fields and role-specific options -->
+    <div id="addUserModal" class="modal">
+        <div class="modal-content max-w-2xl w-full max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-nsknavy">Add New User</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="userForm" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="firstName">First Name</label>
+                        <input type="text" id="firstName" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="lastName">Last Name</label>
+                        <input type="text" id="lastName" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 mb-2" for="email">Email Address</label>
+                    <input type="email" id="email" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="phone">Phone Number</label>
+                        <input type="tel" id="phone" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="role">User Role</label>
+                        <select id="role" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                            <option value="">Select Role</option>
+                            <option value="admin">Administrator</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="student">Student</option>
+                            <option value="parent">Parent</option>
+                            <option value="staff">Staff</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Role-specific fields -->
+                <div id="teacherFields" class="hidden space-y-4 bg-green-50 p-4 rounded-lg">
+                    <h4 class="font-semibold text-nskgreen">Teacher Information</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2">Subject Specialization</label>
+                            <input type="text" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">Employee ID</label>
+                            <input type="text" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="studentFields" class="hidden space-y-4 bg-yellow-50 p-4 rounded-lg">
+                    <h4 class="font-semibold text-nskgold">Student Information</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2">Student ID</label>
+                            <input type="text" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">Class</label>
+                            <select class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                                <option value="">Select Class</option>
+                                <option value="grade1">Grade 1</option>
+                                <option value="grade2">Grade 2</option>
+                                <option value="grade3">Grade 3</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">Date of Birth</label>
+                            <input type="date" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="status">Status</label>
+                        <select id="status" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2">Send Welcome Email</label>
+                        <div class="flex items-center space-x-4 mt-2">
+                            <label class="flex items-center">
+                                <input type="radio" name="welcomeEmail" value="yes" class="mr-2" checked>
+                                <span>Yes</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="welcomeEmail" value="no" class="mr-2">
+                                <span>No</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Permissions section -->
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <h4 class="font-semibold text-nskblue mb-3">Permissions</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="mr-2 rounded border-gray-300 text-nskblue focus:ring-nskblue">
+                            <span class="text-sm">Dashboard Access</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="mr-2 rounded border-gray-300 text-nskblue focus:ring-nskblue">
+                            <span class="text-sm">View Reports</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="mr-2 rounded border-gray-300 text-nskblue focus:ring-nskblue">
+                            <span class="text-sm">Manage Users</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="mr-2 rounded border-gray-300 text-nskblue focus:ring-nskblue">
+                            <span class="text-sm">Financial Access</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="mr-2 rounded border-gray-300 text-nskblue focus:ring-nskblue">
+                            <span class="text-sm">Academic Records</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="mr-2 rounded border-gray-300 text-nskblue focus:ring-nskblue">
+                            <span class="text-sm">System Settings</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" class="close-modal px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-nskblue text-white rounded-lg font-semibold hover:bg-nsknavy transition">
+                        Add User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notificationToast" class="notification-toast">
+        <div class="flex items-center">
+            <i class="fas fa-check-circle text-nskgreen mr-3"></i>
+            <div>
+                <p class="font-semibold" id="toastTitle">Success!</p>
+                <p class="text-sm text-gray-600" id="toastMessage">Operation completed successfully.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // User Management Application
+        class UserManagement {
+            constructor() {
+                this.users = [];
+                this.filteredUsers = [];
+                this.currentPage = 1;
+                this.pageSize = 5;
+                this.sortField = 'user';
+                this.sortDirection = 'asc';
+                this.init();
+            }
+
+            init() {
+                this.generateSampleData();
+                this.setupEventListeners();
+                this.renderUsers();
+            }
+
+            generateSampleData() {
+                this.users = [
+                    {
+                        id: 1,
+                        firstName: 'Admin',
+                        lastName: 'User',
+                        email: 'admin@northlandschools.com',
+                        role: 'admin',
+                        status: 'active',
+                        lastLogin: 'Today, 09:42 AM',
+                        online: true,
+                        permissions: ['Full Access']
+                    },
+                    {
+                        id: 2,
+                        firstName: 'Teacher',
+                        lastName: 'Johnson',
+                        email: 'johnson@northlandschools.com',
+                        role: 'teacher',
+                        status: 'active',
+                        lastLogin: 'Yesterday, 03:15 PM',
+                        online: false,
+                        permissions: ['Classes', 'Grades']
+                    },
+                    {
+                        id: 3,
+                        firstName: 'Student',
+                        lastName: 'Ahmad',
+                        email: 'ahmad@northlandschools.com',
+                        role: 'student',
+                        status: 'active',
+                        lastLogin: '2 days ago',
+                        online: false,
+                        permissions: ['Portal', 'Assignments']
+                    },
+                    {
+                        id: 4,
+                        firstName: 'Parent',
+                        lastName: 'Yusuf',
+                        email: 'yusuf@email.com',
+                        role: 'parent',
+                        status: 'pending',
+                        lastLogin: 'Never',
+                        online: false,
+                        permissions: ['Limited']
+                    },
+                    {
+                        id: 5,
+                        firstName: 'Receptionist',
+                        lastName: 'Amina',
+                        email: 'amina@northlandschools.com',
+                        role: 'staff',
+                        status: 'active',
+                        lastLogin: 'Today, 08:30 AM',
+                        online: true,
+                        permissions: ['Reception', 'Records']
+                    },
+                    {
+                        id: 6,
+                        firstName: 'Teacher',
+                        lastName: 'Sarah',
+                        email: 'sarah@northlandschools.com',
+                        role: 'teacher',
+                        status: 'active',
+                        lastLogin: 'Today, 10:15 AM',
+                        online: true,
+                        permissions: ['Classes', 'Grades']
+                    },
+                    {
+                        id: 7,
+                        firstName: 'Student',
+                        lastName: 'Fatima',
+                        email: 'fatima@northlandschools.com',
+                        role: 'student',
+                        status: 'active',
+                        lastLogin: 'Yesterday, 02:30 PM',
+                        online: false,
+                        permissions: ['Portal', 'Assignments']
+                    },
+                    {
+                        id: 8,
+                        firstName: 'Parent',
+                        lastName: 'Mohammed',
+                        email: 'mohammed@email.com',
+                        role: 'parent',
+                        status: 'active',
+                        lastLogin: '3 days ago',
+                        online: false,
+                        permissions: ['Limited']
+                    }
+                ];
+                this.filteredUsers = [...this.users];
+            }
+
+            setupEventListeners() {
+                // Sidebar toggle
+                document.getElementById('sidebarToggle').addEventListener('click', () => {
+                    this.toggleSidebar();
+                });
+
+                // Mobile menu toggle
+                document.getElementById('mobileMenuToggle').addEventListener('click', () => {
+                    document.querySelector('.sidebar').classList.toggle('mobile-show');
+                });
+
+                // Modal functionality
+                document.getElementById('addUserBtn').addEventListener('click', () => {
+                    this.openModal('addUserModal');
+                });
+
+                document.querySelectorAll('.close-modal').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        this.closeModal(e.target.closest('.modal').id);
+                    });
+                });
+
+                // Close modal when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('modal')) {
+                        this.closeModal(e.target.id);
+                    }
+                });
+
+                // Bulk operations
+                document.getElementById('selectAll').addEventListener('change', (e) => {
+                    this.toggleSelectAll(e.target.checked);
+                });
+
+                document.getElementById('bulkActivate').addEventListener('click', () => {
+                    this.bulkOperation('activate');
+                });
+
+                document.getElementById('bulkDeactivate').addEventListener('click', () => {
+                    this.bulkOperation('deactivate');
+                });
+
+                document.getElementById('bulkDelete').addEventListener('click', () => {
+                    this.bulkOperation('delete');
+                });
+
+                document.getElementById('clearSelection').addEventListener('click', () => {
+                    this.clearSelection();
+                });
+
+                // Filters and search
+                document.getElementById('searchUsers').addEventListener('input', (e) => {
+                    this.filterUsers();
+                });
+
+                document.getElementById('roleFilter').addEventListener('change', () => {
+                    this.filterUsers();
+                });
+
+                document.getElementById('statusFilter').addEventListener('change', () => {
+                    this.filterUsers();
+                });
+
+                // Pagination
+                document.getElementById('pageSize').addEventListener('change', (e) => {
+                    this.pageSize = parseInt(e.target.value);
+                    this.currentPage = 1;
+                    this.renderUsers();
+                });
+
+                // Sorting
+                document.querySelectorAll('[data-sort]').forEach(header => {
+                    header.addEventListener('click', () => {
+                        this.sortTable(header.dataset.sort);
+                    });
+                });
+
+                // Export functionality
+                document.getElementById('exportBtn').addEventListener('click', () => {
+                    this.exportUsers();
+                });
+
+                // Form submission
+                document.getElementById('userForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addUser();
+                });
+
+                // Role-specific fields
+                document.getElementById('role').addEventListener('change', (e) => {
+                    this.toggleRoleFields(e.target.value);
+                });
+            }
+
+            toggleSidebar() {
+                document.querySelector('.sidebar').classList.toggle('collapsed');
+                document.querySelector('.main-content').classList.toggle('expanded');
+                document.querySelectorAll('.sidebar-text').forEach(el => {
+                    el.classList.toggle('hidden');
+                });
+            }
+
+            openModal(modalId) {
+                document.getElementById(modalId).classList.add('active');
+            }
+
+            closeModal(modalId) {
+                document.getElementById(modalId).classList.remove('active');
+                document.getElementById('userForm').reset();
+                this.toggleRoleFields('');
+            }
+
+            toggleSelectAll(checked) {
+                document.querySelectorAll('.user-checkbox').forEach(checkbox => {
+                    checkbox.checked = checked;
+                });
+                this.updateBulkOperations();
+            }
+
+            updateBulkOperations() {
+                const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
+                const count = checkedBoxes.length;
+                const bulkOperations = document.getElementById('bulkOperations');
+                const selectedCount = document.getElementById('selectedCount');
+                
+                if (count > 0) {
+                    bulkOperations.classList.remove('hidden');
+                    selectedCount.textContent = `${count} user${count > 1 ? 's' : ''} selected`;
+                } else {
+                    bulkOperations.classList.add('hidden');
+                }
+                
+                const selectAllCheckbox = document.getElementById('selectAll');
+                selectAllCheckbox.indeterminate = count > 0 && count < this.filteredUsers.length;
+                selectAllCheckbox.checked = count === this.filteredUsers.length;
+            }
+
+            bulkOperation(operation) {
+                const selectedIds = [];
+                document.querySelectorAll('.user-checkbox:checked').forEach(checkbox => {
+                    selectedIds.push(parseInt(checkbox.dataset.userId));
+                });
+
+                if (selectedIds.length === 0) {
+                    this.showNotification('Please select at least one user', 'warning');
+                    return;
+                }
+
+                let message = '';
+                let confirmMessage = '';
+
+                switch(operation) {
+                    case 'activate':
+                        message = `Activating ${selectedIds.length} users...`;
+                        confirmMessage = `Are you sure you want to activate ${selectedIds.length} users?`;
+                        break;
+                    case 'deactivate':
+                        message = `Deactivating ${selectedIds.length} users...`;
+                        confirmMessage = `Are you sure you want to deactivate ${selectedIds.length} users?`;
+                        break;
+                    case 'delete':
+                        message = `Deleting ${selectedIds.length} users...`;
+                        confirmMessage = `Are you sure you want to delete ${selectedIds.length} users? This action cannot be undone.`;
+                        break;
+                }
+
+                if (operation === 'delete' && !confirm(confirmMessage)) {
+                    return;
+                }
+
+                if (operation !== 'delete' && !confirm(confirmMessage)) {
+                    return;
+                }
+
+                // Simulate API call
+                this.showNotification(message, 'info');
+
+                setTimeout(() => {
+                    selectedIds.forEach(id => {
+                        const userIndex = this.users.findIndex(user => user.id === id);
+                        if (userIndex !== -1) {
+                            if (operation === 'delete') {
+                                this.users.splice(userIndex, 1);
+                            } else {
+                                this.users[userIndex].status = operation === 'activate' ? 'active' : 'inactive';
+                            }
+                        }
+                    });
+
+                    this.filterUsers();
+                    this.clearSelection();
+                    this.showNotification(`Successfully ${operation}d ${selectedIds.length} users`);
+                }, 1500);
+            }
+
+            clearSelection() {
+                document.querySelectorAll('.user-checkbox').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                document.getElementById('selectAll').checked = false;
+                this.updateBulkOperations();
+            }
+
+            filterUsers() {
+                const searchTerm = document.getElementById('searchUsers').value.toLowerCase();
+                const roleFilter = document.getElementById('roleFilter').value;
+                const statusFilter = document.getElementById('statusFilter').value;
+
+                this.filteredUsers = this.users.filter(user => {
+                    const matchesSearch = user.firstName.toLowerCase().includes(searchTerm) || 
+                                         user.lastName.toLowerCase().includes(searchTerm) ||
+                                         user.email.toLowerCase().includes(searchTerm);
+                    const matchesRole = !roleFilter || user.role === roleFilter;
+                    const matchesStatus = !statusFilter || user.status === statusFilter;
+
+                    return matchesSearch && matchesRole && matchesStatus;
+                });
+
+                this.currentPage = 1;
+                this.renderUsers();
+            }
+
+            sortTable(field) {
+                if (this.sortField === field) {
+                    this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+                } else {
+                    this.sortField = field;
+                    this.sortDirection = 'asc';
+                }
+
+                this.filteredUsers.sort((a, b) => {
+                    let aVal, bVal;
+
+                    switch(field) {
+                        case 'user':
+                            aVal = `${a.firstName} ${a.lastName}`;
+                            bVal = `${b.firstName} ${b.lastName}`;
+                            break;
+                        case 'role':
+                            aVal = a.role;
+                            bVal = b.role;
+                            break;
+                        case 'status':
+                            aVal = a.status;
+                            bVal = b.status;
+                            break;
+                        case 'login':
+                            aVal = a.lastLogin;
+                            bVal = b.lastLogin;
+                            break;
+                        default:
+                            aVal = a[field];
+                            bVal = b[field];
+                    }
+
+                    if (this.sortDirection === 'asc') {
+                        return aVal.localeCompare(bVal);
+                    } else {
+                        return bVal.localeCompare(aVal);
+                    }
+                });
+
+                this.renderUsers();
+            }
+
+            renderUsers() {
+                const tableBody = document.getElementById('userTableBody');
+                const startIndex = (this.currentPage - 1) * this.pageSize;
+                const endIndex = Math.min(startIndex + this.pageSize, this.filteredUsers.length);
+                const usersToShow = this.filteredUsers.slice(startIndex, endIndex);
+
+                tableBody.innerHTML = '';
+
+                usersToShow.forEach(user => {
+                    const row = this.createUserRow(user);
+                    tableBody.appendChild(row);
+                });
+
+                this.updatePagination();
+                this.updateBulkOperations();
+            }
+
+            createUserRow(user) {
+                const row = document.createElement('tr');
+                row.setAttribute('data-role', user.role);
+                row.setAttribute('data-status', user.status);
+
+                // Role badge styling
+                let roleBadgeClass = '';
+                let roleText = '';
+                switch(user.role) {
+                    case 'admin':
+                        roleBadgeClass = 'bg-blue-100 text-nskblue';
+                        roleText = 'Administrator';
+                        break;
+                    case 'teacher':
+                        roleBadgeClass = 'bg-green-100 text-nskgreen';
+                        roleText = 'Teacher';
+                        break;
+                    case 'student':
+                        roleBadgeClass = 'bg-amber-100 text-amber-700';
+                        roleText = 'Student';
+                        break;
+                    case 'parent':
+                        roleBadgeClass = 'bg-blue-100 text-nskblue';
+                        roleText = 'Parent';
+                        break;
+                    case 'staff':
+                        roleBadgeClass = 'bg-purple-100 text-purple-700';
+                        roleText = 'Staff';
+                        break;
+                }
+
+                // Status badge styling
+                let statusBadgeClass = '';
+                switch(user.status) {
+                    case 'active':
+                        statusBadgeClass = 'bg-green-100 text-nskgreen';
+                        break;
+                    case 'inactive':
+                        statusBadgeClass = 'bg-red-100 text-nskred';
+                        break;
+                    case 'pending':
+                        statusBadgeClass = 'bg-yellow-100 text-yellow-700';
+                        break;
+                    case 'suspended':
+                        statusBadgeClass = 'bg-gray-100 text-gray-700';
+                        break;
+                }
+
+                // Online status
+                const onlineStatus = user.online ? 
+                    '<p class="text-xs text-green-600"><i class="fas fa-circle text-xs mr-1"></i>Online</p>' :
+                    '<p class="text-xs text-gray-600"><i class="fas fa-circle text-xs mr-1"></i>Offline</p>';
+
+                row.innerHTML = `
+                    <td class="py-4 px-6">
+                        <input type="checkbox" class="user-checkbox rounded border-gray-300 text-nskblue focus:ring-nskblue" data-user-id="${user.id}">
+                    </td>
+                    <td class="py-4 px-6">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full bg-nskblue flex items-center justify-center text-white font-bold mr-3">
+                                ${user.firstName.charAt(0)}
+                            </div>
+                            <div>
+                                <p class="font-semibold">${user.firstName} ${user.lastName}</p>
+                                <p class="text-sm text-gray-600">${user.email}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 px-6">
+                        <span class="role-badge ${roleBadgeClass}">${roleText}</span>
+                    </td>
+                    <td class="py-4 px-6">
+                        <span class="status-badge ${statusBadgeClass}">${user.status.charAt(0).toUpperCase() + user.status.slice(1)}</span>
+                    </td>
+                    <td class="py-4 px-6">
+                        <div class="flex flex-wrap gap-1">
+                            ${user.permissions.map(perm => 
+                                `<span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">${perm}</span>`
+                            ).join('')}
+                        </div>
+                    </td>
+                    <td class="py-4 px-6">
+                        <p class="text-sm">${user.lastLogin}</p>
+                        ${onlineStatus}
+                    </td>
+                    <td class="py-4 px-6">
+                        <div class="flex space-x-2">
+                            <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50 edit-user" data-user-id="${user.id}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="text-nskgreen hover:text-green-700 p-2 rounded-full hover:bg-green-50 permissions-user" data-user-id="${user.id}">
+                                <i class="fas fa-key"></i>
+                            </button>
+                            <button class="text-purple-600 hover:text-purple-700 p-2 rounded-full hover:bg-purple-50 history-user" data-user-id="${user.id}">
+                                <i class="fas fa-history"></i>
+                            </button>
+                            <button class="text-nskred hover:text-red-700 p-2 rounded-full hover:bg-red-50 delete-user" data-user-id="${user.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                // Add event listeners to action buttons
+                row.querySelector('.edit-user').addEventListener('click', () => {
+                    this.editUser(user.id);
+                });
+
+                row.querySelector('.permissions-user').addEventListener('click', () => {
+                    this.managePermissions(user.id);
+                });
+
+                row.querySelector('.history-user').addEventListener('click', () => {
+                    this.viewLoginHistory(user.id);
+                });
+
+                row.querySelector('.delete-user').addEventListener('click', () => {
+                    this.deleteUser(user.id);
+                });
+
+                row.querySelector('.user-checkbox').addEventListener('change', () => {
+                    this.updateBulkOperations();
+                });
+
+                return row;
+            }
+
+            updatePagination() {
+                const totalPages = Math.ceil(this.filteredUsers.length / this.pageSize);
+                const paginationControls = document.getElementById('paginationControls');
+                const showingStart = document.getElementById('showingStart');
+                const showingEnd = document.getElementById('showingEnd');
+                const totalUsers = document.getElementById('totalUsers');
+
+                showingStart.textContent = ((this.currentPage - 1) * this.pageSize) + 1;
+                showingEnd.textContent = Math.min(this.currentPage * this.pageSize, this.filteredUsers.length);
+                totalUsers.textContent = this.filteredUsers.length;
+
+                paginationControls.innerHTML = '';
+
+                // Previous button
+                const prevButton = document.createElement('button');
+                prevButton.className = 'px-3 py-1 rounded border text-sm font-medium text-gray-700 hover:bg-gray-50';
+                prevButton.textContent = 'Previous';
+                prevButton.disabled = this.currentPage === 1;
+                prevButton.addEventListener('click', () => {
+                    if (this.currentPage > 1) {
+                        this.currentPage--;
+                        this.renderUsers();
+                    }
+                });
+                paginationControls.appendChild(prevButton);
+
+                // Page buttons
+                for (let i = 1; i <= totalPages; i++) {
+                    const pageButton = document.createElement('button');
+                    pageButton.className = `px-3 py-1 rounded border text-sm font-medium ${i === this.currentPage ? 'border-nskblue bg-nskblue text-white' : 'text-gray-700 hover:bg-gray-50'}`;
+                    pageButton.textContent = i;
+                    pageButton.addEventListener('click', () => {
+                        this.currentPage = i;
+                        this.renderUsers();
+                    });
+                    paginationControls.appendChild(pageButton);
+                }
+
+                // Next button
+                const nextButton = document.createElement('button');
+                nextButton.className = 'px-3 py-1 rounded border text-sm font-medium text-gray-700 hover:bg-gray-50';
+                nextButton.textContent = 'Next';
+                nextButton.disabled = this.currentPage === totalPages;
+                nextButton.addEventListener('click', () => {
+                    if (this.currentPage < totalPages) {
+                        this.currentPage++;
+                        this.renderUsers();
+                    }
+                });
+                paginationControls.appendChild(nextButton);
+            }
+
+            exportUsers() {
+                const usersToExport = this.filteredUsers.map(user => ({
+                    Name: `${user.firstName} ${user.lastName}`,
+                    Email: user.email,
+                    Role: user.role.charAt(0).toUpperCase() + user.role.slice(1),
+                    Status: user.status.charAt(0).toUpperCase() + user.status.slice(1),
+                    'Last Login': user.lastLogin
+                }));
+
+                const csvContent = "data:text/csv;charset=utf-8," 
+                    + "Name,Email,Role,Status,Last Login\n"
+                    + usersToExport.map(user => 
+                        `"${user.Name}","${user.Email}","${user.Role}","${user.Status}","${user['Last Login']}"`
+                    ).join("\n");
+                
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `users_export_${new Date().toISOString().split('T')[0]}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                this.showNotification(`Exported ${usersToExport.length} users successfully`);
+            }
+
+            addUser() {
+                const firstName = document.getElementById('firstName').value;
+                const lastName = document.getElementById('lastName').value;
+                const email = document.getElementById('email').value;
+                const role = document.getElementById('role').value;
+                const status = document.getElementById('status').value;
+
+                const newUser = {
+                    id: this.users.length + 1,
+                    firstName,
+                    lastName,
+                    email,
+                    role,
+                    status,
+                    lastLogin: 'Never',
+                    online: false,
+                    permissions: ['Basic Access']
+                };
+
+                this.users.push(newUser);
+                this.filterUsers();
+                this.closeModal('addUserModal');
+                this.showNotification(`User ${firstName} ${lastName} added successfully`);
+            }
+
+            editUser(userId) {
+                const user = this.users.find(u => u.id === userId);
+                this.showNotification(`Edit user: ${user.firstName} ${user.lastName}`, 'info');
+                // In a real application, you would open an edit modal with user data
+            }
+
+            managePermissions(userId) {
+                const user = this.users.find(u => u.id === userId);
+                this.showNotification(`Manage permissions for: ${user.firstName} ${user.lastName}`, 'info');
+                // In a real application, you would open a permissions modal
+            }
+
+            viewLoginHistory(userId) {
+                const user = this.users.find(u => u.id === userId);
+                this.showNotification(`View login history for: ${user.firstName} ${user.lastName}`, 'info');
+                // In a real application, you would open a login history modal
+            }
+
+            deleteUser(userId) {
+                const user = this.users.find(u => u.id === userId);
+                
+                if (!confirm(`Are you sure you want to delete ${user.firstName} ${user.lastName}? This action cannot be undone.`)) {
+                    return;
+                }
+
+                const userIndex = this.users.findIndex(u => u.id === userId);
+                if (userIndex !== -1) {
+                    this.users.splice(userIndex, 1);
+                    this.filterUsers();
+                    this.showNotification(`User ${user.firstName} ${user.lastName} deleted successfully`);
+                }
+            }
+
+            toggleRoleFields(role) {
+                const teacherFields = document.getElementById('teacherFields');
+                const studentFields = document.getElementById('studentFields');
+                
+                teacherFields.classList.add('hidden');
+                studentFields.classList.add('hidden');
+                
+                if (role === 'teacher') {
+                    teacherFields.classList.remove('hidden');
+                } else if (role === 'student') {
+                    studentFields.classList.remove('hidden');
+                }
+            }
+
+            showNotification(message, type = 'success') {
+                const toast = document.getElementById('notificationToast');
+                const toastTitle = document.getElementById('toastTitle');
+                const toastMessage = document.getElementById('toastMessage');
+                
+                if (toast && toastTitle && toastMessage) {
+                    toastMessage.textContent = message;
+                    
+                    // Set color and title based on type
+                    switch(type) {
+                        case 'error':
+                            toast.style.borderLeftColor = '#ef4444';
+                            toastTitle.textContent = 'Error!';
+                            break;
+                        case 'warning':
+                            toast.style.borderLeftColor = '#f59e0b';
+                            toastTitle.textContent = 'Warning!';
+                            break;
+                        case 'info':
+                            toast.style.borderLeftColor = '#3b82f6';
+                            toastTitle.textContent = 'Info';
+                            break;
+                        default:
+                            toast.style.borderLeftColor = '#10b981';
+                            toastTitle.textContent = 'Success!';
+                    }
+                    
+                    toast.classList.add('show');
+                    
+                    setTimeout(() => {
+                        toast.classList.remove('show');
+                    }, 3000);
+                }
+            }
+        }
+
+        // Initialize the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const userManagement = new UserManagement();
+            window.userManagement = userManagement; // Make available globally for debugging
+        });
+    </script>
+</body>
+</html>

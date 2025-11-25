@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management - Northland Schools Kano</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nskblue: '#1e40af',
+                        nsklightblue: '#3b82f6',
+                        nsknavy: '#1e3a8a',
+                        nskgold: '#f59e0b',
+                        nsklight: '#f0f9ff',
+                        nskgreen: '#10b981',
+                        nskred: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #f8fafc;
+        }
+        
+        .logo-container {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+        }
+        
+        .student-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .student-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .nav-item {
+            position: relative;
+        }
+        
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -5px;
+            left: 0;
+            background-color: #f59e0b;
+            transition: width 0.3s ease;
+        }
+        
+        .nav-item:hover::after {
+            width: 100%;
+        }
+        
+        .sidebar {
+            transition: all 0.3s ease;
+            width: 250px;
+        }
+        
+        .sidebar.collapsed {
+            width: 80px;
+        }
+        
+        .main-content {
+            transition: all 0.3s ease;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+        
+        .main-content.expanded {
+            margin-left: 80px;
+            width: calc(100% - 80px);
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                margin-left: -250px;
+            }
+            
+            .sidebar.mobile-show {
+                margin-left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+        
+        .notification-dot {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 12px;
+            height: 12px;
+            background-color: #ef4444;
+            border-radius: 50%;
+        }
+        
+        .student-table {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        .student-table th {
+            background-color: #f8fafc;
+        }
+        
+        .student-table tr:last-child td {
+            border-bottom: 0;
+        }
+        
+        .grade-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .modal {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            transform: scale(0.9);
+            opacity: 0;
+        }
+        
+        .modal.active {
+            transform: scale(1);
+            opacity: 1;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="flex">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar bg-nsknavy text-white h-screen fixed top-0 left-0 z-10">
+        <div class="p-5">
+            <div class="flex items-center justify-between mb-10">
+                <div class="flex items-center space-x-2">
+                    <div class="logo-container w-10 h-10 rounded-full flex items-center justify-center text-white font-bold">
+                        <img src="./school logo.jpeg" alt="NSK">
+                    </div>
+                    <h1 class="text-xl font-bold">NORTHLAND SCHOOLS</h1>
+                </div>
+                <button id="sidebarToggle" class="text-white">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="admin dashboard.html" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-tachometer-alt mr-3"></i> <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="user management.html" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-users-cog mr-3"></i> <span class="sidebar-text">User Management</span>
+                </a>
+                <a href="Students Management.html" class="block py-3 px-4 rounded-lg bg-nskblue">
+                    <i class="fas fa-user-graduate mr-3"></i> <span class="sidebar-text">Students</span>
+                </a>
+                <a href="Teachers Management.html" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-chalkboard-teacher mr-3"></i> <span class="sidebar-text">Teachers</span>
+                </a>
+                <a href="Timetable Management.html" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-calendar-alt mr-3"></i> <span class="sidebar-text">Timetable</span>
+                </a>
+                <a href="Finance Management.html" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-money-bill-wave mr-3"></i> <span class="sidebar-text">Finance</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-clipboard-check mr-3"></i> <span class="sidebar-text">Attendance</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-book mr-3"></i> <span class="sidebar-text">Academics</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-chart-line mr-3"></i> <span class="sidebar-text">Reports</span>
+                </a>
+                <a href="#" class="block py-3 px-4 rounded-lg hover:bg-nskblue transition">
+                    <i class="fas fa-cog mr-3"></i> <span class="sidebar-text">Settings</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-0 w-full p-5">
+            <div class="flex items-center space-x-3 bg-nskblue p-3 rounded-lg">
+                <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center">
+                    <span class="font-bold">A</span>
+                </div>
+                <div class="sidebar-text">
+                    <p class="text-sm font-semibold">Admin User</p>
+                    <p class="text-xs opacity-80">admin@northlandschools.com</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="bg-white shadow-md p-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <button id="mobileMenuToggle" class="md:hidden text-nsknavy">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h1 class="text-2xl font-bold text-nsknavy">Student Management</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <div class="flex items-center space-x-2 bg-nsklight rounded-full py-2 px-4">
+                            <i class="fas fa-search text-gray-500"></i>
+                            <input type="text" placeholder="Search students..." class="bg-transparent outline-none w-32 md:w-64">
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <i class="fas fa-bell text-nsknavy text-xl"></i>
+                        <div class="notification-dot"></div>
+                    </div>
+                    
+                    <div class="hidden md:flex items-center space-x-2">
+                        <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center text-white font-bold">
+                            A
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-nsknavy">Admin User</p>
+                            <p class="text-xs text-gray-600">Administrator</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Student Management Content -->
+        <div class="p-6">
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="student-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nsklightblue p-4 rounded-full mr-4">
+                        <i class="fas fa-user-graduate text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Total Students</p>
+                        <p class="text-2xl font-bold text-nsknavy">1,245</p>
+                        <p class="text-xs text-nskgreen"><i class="fas fa-arrow-up"></i> 5% from last term</p>
+                    </div>
+                </div>
+                
+                <div class="student-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskgreen p-4 rounded-full mr-4">
+                        <i class="fas fa-chalkboard text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Active Classes</p>
+                        <p class="text-2xl font-bold text-nsknavy">24</p>
+                        <p class="text-xs text-gray-600">Across 6 grades</p>
+                    </div>
+                </div>
+                
+                <div class="student-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskgold p-4 rounded-full mr-4">
+                        <i class="fas fa-award text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Top Performers</p>
+                        <p class="text-2xl font-bold text-nsknavy">87</p>
+                        <p class="text-xs text-nskgreen">90%+ average</p>
+                    </div>
+                </div>
+                
+                <div class="student-card bg-white rounded-xl shadow-md p-5 flex items-center">
+                    <div class="bg-nskred p-4 rounded-full mr-4">
+                        <i class="fas fa-exclamation-circle text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Attention Needed</p>
+                        <p class="text-2xl font-bold text-nsknavy">35</p>
+                        <p class="text-xs text-nskred">Low performance</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <h2 class="text-xl font-bold text-nsknavy">All Students</h2>
+                    
+                    <div class="flex flex-wrap gap-4">
+                        <select class="px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                            <option value="">All Grades</option>
+                            <option value="7">Grade 7</option>
+                            <option value="8">Grade 8</option>
+                            <option value="9">Grade 9</option>
+                            <option value="10">Grade 10</option>
+                            <option value="11">Grade 11</option>
+                            <option value="12">Grade 12</option>
+                        </select>
+                        
+                        <select class="px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                            <option value="">All Classes</option>
+                            <option value="a">Section A</option>
+                            <option value="b">Section B</option>
+                            <option value="c">Section C</option>
+                        </select>
+                        
+                        <button class="bg-nskblue text-white px-4 py-2 rounded-lg font-semibold hover:bg-nsknavy transition flex items-center">
+                            <i class="fas fa-filter mr-2"></i> Filter
+                        </button>
+                        
+                        <button id="addStudentBtn" class="bg-nskgreen text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-600 transition flex items-center">
+                            <i class="fas fa-plus mr-2"></i> Add Student
+                        </button>
+                        
+                        <button class="bg-nskgold text-white px-4 py-2 rounded-lg font-semibold hover:bg-amber-600 transition flex items-center">
+                            <i class="fas fa-file-export mr-2"></i> Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students Table -->
+            <div class="bg-white rounded-xl shadow-md overflow-hidden mb-8">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full student-table">
+                        <thead>
+                            <tr>
+                                <th class="py-3 px-6 text-left text-nsknavy">Student</th>
+                                <th class="py-3 px-6 text-left text-nsknavy">Grade/Class</th>
+                                <th class="py-3 px-6 text-left text-nsknavy">Academic Performance</th>
+                                <th class="py-3 px-6 text-left text-nsknavy">Attendance</th>
+                                <th class="py-3 px-6 text-left text-nsknavy">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 rounded-full bg-nskblue flex items-center justify-center text-white font-bold mr-3">
+                                            AA
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Ahmad Abdullahi</p>
+                                            <p class="text-sm text-gray-600">ID: NSK-2023-001</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <p class="font-medium">Grade 10-B</p>
+                                    <p class="text-sm text-gray-600">Roll No: 15</p>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <span class="grade-badge bg-green-100 text-nskgreen">A (92%)</span>
+                                        <div class="ml-3">
+                                            <p class="text-sm">Mathematics: A</p>
+                                            <p class="text-sm">Science: A</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-nskgreen h-2 rounded-full" style="width: 96%"></div>
+                                        </div>
+                                        <span class="text-sm">96%</span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex space-x-2">
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-nskred hover:text-red-700 p-2 rounded-full hover:bg-red-50">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 rounded-full bg-nskgreen flex items-center justify-center text-white font-bold mr-3">
+                                            FM
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Fatima Mohammed</p>
+                                            <p class="text-sm text-gray-600">ID: NSK-2023-012</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <p class="font-medium">Grade 9-A</p>
+                                    <p class="text-sm text-gray-600">Roll No: 8</p>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <span class="grade-badge bg-amber-100 text-amber-700">B (84%)</span>
+                                        <div class="ml-3">
+                                            <p class="text-sm">Mathematics: B+</p>
+                                            <p class="text-sm">Science: A</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-nskgreen h-2 rounded-full" style="width: 92%"></div>
+                                        </div>
+                                        <span class="text-sm">92%</span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex space-x-2">
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-nskred hover:text-red-700 p-2 rounded-full hover:bg-red-50">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 rounded-full bg-nskgold flex items-center justify-center text-white font-bold mr-3">
+                                            YI
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Yusuf Ibrahim</p>
+                                            <p class="text-sm text-gray-600">ID: NSK-2023-045</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <p class="font-medium">Grade 11-C</p>
+                                    <p class="text-sm text-gray-600">Roll No: 22</p>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <span class="grade-badge bg-blue-100 text-nskblue">B+ (87%)</span>
+                                        <div class="ml-3">
+                                            <p class="text-sm">Mathematics: A</p>
+                                            <p class="text-sm">Science: B+</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-nskgreen h-2 rounded-full" style="width: 88%"></div>
+                                        </div>
+                                        <span class="text-sm">88%</span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex space-x-2">
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-nskred hover:text-red-700 p-2 rounded-full hover:bg-red-50">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 rounded-full bg-nskred flex items-center justify-center text-white font-bold mr-3">
+                                            HA
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Hauwa Abubakar</p>
+                                            <p class="text-sm text-gray-600">ID: NSK-2023-078</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <p class="font-medium">Grade 8-B</p>
+                                    <p class="text-sm text-gray-600">Roll No: 17</p>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <span class="grade-badge bg-red-100 text-nskred">C (63%)</span>
+                                        <div class="ml-3">
+                                            <p class="text-sm">Mathematics: C</p>
+                                            <p class="text-sm">Science: D</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-nskred h-2 rounded-full" style="width: 72%"></div>
+                                        </div>
+                                        <span class="text-sm">72%</span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex space-x-2">
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-nskred hover:text-red-700 p-2 rounded-full hover:bg-red-50">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <tr>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 rounded-full bg-purple-500 flex items-center justify-center text-white font-bold mr-3">
+                                            ZM
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold">Zainab Mohammed</p>
+                                            <p class="text-sm text-gray-600">ID: NSK-2023-103</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <p class="font-medium">Grade 12-A</p>
+                                    <p class="text-sm text-gray-600">Roll No: 5</p>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <span class="grade-badge bg-green-100 text-nskgreen">A+ (96%)</span>
+                                        <div class="ml-3">
+                                            <p class="text-sm">Mathematics: A+</p>
+                                            <p class="text-sm">Science: A+</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div class="bg-nskgreen h-2 rounded-full" style="width: 98%"></div>
+                                        </div>
+                                        <span class="text-sm">98%</span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <div class="flex space-x-2">
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="text-nskblue hover:text-nsknavy p-2 rounded-full hover:bg-blue-50">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-nskred hover:text-red-700 p-2 rounded-full hover:bg-red-50">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="flex items-center justify-between border-t border-gray-200 px-6 py-4">
+                    <div>
+                        <p class="text-sm text-gray-700">
+                            Showing <span class="font-medium">1</span> to <span class="font-medium">5</span> of <span class="font-medium">1,245</span> students
+                        </p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 rounded border text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            Previous
+                        </button>
+                        <button class="px-3 py-1 rounded border border-nskblue bg-nskblue text-white text-sm font-medium">
+                            1
+                        </button>
+                        <button class="px-3 py-1 rounded border text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            2
+                        </button>
+                        <button class="px-3 py-1 rounded border text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            3
+                        </button>
+                        <button class="px-3 py-1 rounded border text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            Next
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Performance Overview -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-bold text-nsknavy mb-6">Academic Performance Overview</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">Grade Distribution</span>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">A (90-100%)</span>
+                                <span class="text-sm font-semibold">18%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-nskgreen h-2 rounded-full" style="width: 18%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">B (80-89%)</span>
+                                <span class="text-sm font-semibold">32%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-nskblue h-2 rounded-full" style="width: 32%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">C (70-79%)</span>
+                                <span class="text-sm font-semibold">28%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-nskgold h-2 rounded-full" style="width: 28%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">D (60-69%)</span>
+                                <span class="text-sm font-semibold">15%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-amber-600 h-2 rounded-full" style="width: 15%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">F (Below 60%)</span>
+                                <span class="text-sm font-semibold">7%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-nskred h-2 rounded-full" style="width: 7%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">Subject Performance</span>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">Mathematics</span>
+                                <span class="text-sm font-semibold">84%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-nskblue h-2 rounded-full" style="width: 84%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">Science</span>
+                                <span class="text-sm font-semibold">79%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-nskgreen h-2 rounded-full" style="width: 79%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">English</span>
+                                <span class="text-sm font-semibold">82%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-nskgold h-2 rounded-full" style="width: 82%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm">Social Studies</span>
+                                <span class="text-sm font-semibold">76%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-amber-500 h-2 rounded-full" style="width: 76%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-nsklight rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-semibold">Attendance Rate</span>
+                            <span class="text-sm font-semibold text-nskgreen">89%</span>
+                        </div>
+                        <div class="flex justify-center my-4">
+                            <div class="relative w-32 h-32">
+                                <svg class="w-full h-full" viewBox="0 0 36 36">
+                                    <path d="M18 2.0845
+                                      a 15.9155 15.9155 0 0 1 0 31.831
+                                      a 15.9155 15.9155 0 0 1 0 -31.831"
+                                      fill="none"
+                                      stroke="#eee"
+                                      stroke-width="3"
+                                    />
+                                    <path d="M18 2.0845
+                                      a 15.9155 15.9155 0 0 1 0 31.831
+                                      a 15.9155 15.9155 0 0 1 0 -31.831"
+                                      fill="none"
+                                      stroke="#10b981"
+                                      stroke-width="3"
+                                      stroke-dasharray="89, 100"
+                                    />
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-2xl font-bold text-nsknavy">89%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center text-sm text-gray-600">Overall student attendance rate</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Student Modal -->
+        <div id="addStudentModal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-6 max-h-screen overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-nsknavy">Add New Student</h3>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <form id="studentForm" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="firstName">First Name</label>
+                            <input type="text" id="firstName" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="lastName">Last Name</label>
+                            <input type="text" id="lastName" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="dob">Date of Birth</label>
+                            <input type="date" id="dob" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="gender">Gender</label>
+                            <select id="gender" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                                <option value="">Select Gender</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="email">Email Address</label>
+                        <input type="email" id="email" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="phone">Phone Number</label>
+                            <input type="tel" id="phone" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="parentPhone">Parent's Phone</label>
+                            <input type="tel" id="parentPhone" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="grade">Grade</label>
+                            <select id="grade" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                                <option value="">Select Grade</option>
+                                <option value="7">Grade 7</option>
+                                <option value="8">Grade 8</option>
+                                <option value="9">Grade 9</option>
+                                <option value="10">Grade 10</option>
+                                <option value="11">Grade 11</option>
+                                <option value="12">Grade 12</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="section">Section</label>
+                            <select id="section" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue" required>
+                                <option value="">Select Section</option>
+                                <option value="a">Section A</option>
+                                <option value="b">Section B</option>
+                                <option value="c">Section C</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 mb-2" for="address">Address</label>
+                        <textarea id="address" rows="2" class="w-full px-4 py-2 border rounded-lg form-input focus:border-nskblue"></textarea>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" id="cancelBtn" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-nskblue text-white rounded-lg font-semibold hover:bg-nsknavy transition">
+                            Add Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-nsknavy text-white py-8 mt-12">
+            <div class="container mx-auto px-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div>
+                        <div class="flex items-center space-x-2 mb-4">
+                            <div class="logo-container w-10 h-10 rounded-full flex items-center justify-center text-white font-bold">
+                                NSK
+                            </div>
+                            <h3 class="text-xl font-bold">NORTHLAND SCHOOLS KANO</h3>
+                        </div>
+                        <p class="text-blue-100">Dream Big, Study Hard & Make It Happen</p>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4">Contact Info</h4>
+                        <p class="text-blue-100 mb-2"><i class="fas fa-phone-alt mr-2"></i> +91-9950348952</p>
+                        <p class="text-blue-100 mb-2"><i class="fas fa-envelope mr-2"></i> info@northlandschools.com</p>
+                        <p class="text-blue-100"><i class="fas fa-map-marker-alt mr-2"></i> Kano, Nigeria</p>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4">Quick Links</h4>
+                        <ul class="space-y-2">
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Dashboard</a></li>
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Student Portal</a></li>
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Teacher Resources</a></li>
+                            <li><a href="#" class="text-blue-100 hover:text-white transition">Parent Guide</a></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="border-t border-blue-800 mt-8 pt-8 text-center text-blue-200">
+                    <p>&copy; 2023 Northland Schools Kano. All rights reserved.</p>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        // Sidebar toggle functionality
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('collapsed');
+            document.querySelector('.main-content').classList.toggle('expanded');
+            document.querySelectorAll('.sidebar-text').forEach(el => {
+                el.classList.toggle('hidden');
+            });
+        });
+
+        // Mobile menu toggle
+        document.getElementById('mobileMenuToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('mobile-show');
+        });
+
+        // Modal functionality
+        const modal = document.getElementById('addStudentModal');
+        const addStudentBtn = document.getElementById('addStudentBtn');
+        const closeModal = document.getElementById('closeModal');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const studentForm = document.getElementById('studentForm');
+
+        addStudentBtn.addEventListener('click', function() {
+            modal.classList.add('active');
+        });
+
+        function closeModalFunc() {
+            modal.classList.remove('active');
+        }
+
+        closeModal.addEventListener('click', closeModalFunc);
+        cancelBtn.addEventListener('click', closeModalFunc);
+
+        // Close modal when clicking outside
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModalFunc();
+            }
+        });
+
+        // Form submission
+        studentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const grade = document.getElementById('grade').value;
+            const section = document.getElementById('section').value;
+            
+            // Simulate adding a student
+            alert(`Student ${firstName} ${lastName} added to Grade ${grade}-${section.toUpperCase()}`);
+            closeModalFunc();
+            studentForm.reset();
+        });
+
+        // Table row actions
+        document.querySelectorAll('.student-table button').forEach(button => {
+            button.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const studentName = row.querySelector('.font-semibold').textContent;
+                
+                if (this.innerHTML.includes('fa-trash')) {
+                    if (confirm(`Are you sure you want to delete ${studentName}?`)) {
+                        row.style.opacity = '0';
+                        setTimeout(() => {
+                            row.remove();
+                        }, 500);
+                    }
+                } else if (this.innerHTML.includes('fa-edit')) {
+                    alert(`Edit student: ${studentName}`);
+                } else if (this.innerHTML.includes('fa-eye')) {
+                    alert(`View details: ${studentName}`);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
